@@ -24,6 +24,9 @@ test-helpers = []
 [dev-dependencies]
 # The package depends on itself so the integration tests can enable `test-helpers`.
 spartan_v1 = { path = ".", features = ["test-helpers"] }
+# Property tests over the proof API. The generator is what makes "for a random instance" cheap to
+# write, and its shrinking turns a failure into the smallest instance that still fails.
+proptest = "1.12.0"
 
 [[bench]]
 name = "sumcheck"
@@ -53,7 +56,9 @@ harness = false
 # honest: run it explicitly after touching `r1cs`, `protocol` or `proof`.
 #
 #   cargo test --manifest-path difftest/Cargo.toml --release
-exclude = ["difftest"]
+# `fuzz` is a cargo-fuzz crate: it needs a nightly toolchain and its own lockfile, and it is
+# never part of a test run here (see fuzz/fuzz_targets/parse.rs for what it checks).
+exclude = ["difftest", "fuzz"]
 
 [profile.release]
 # Benchmark reproducibility: stable performance plus usable symbols.

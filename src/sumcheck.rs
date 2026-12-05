@@ -351,6 +351,22 @@ impl ProductSum {
             *t = mle::bind(t, r);
         }
     }
+
+    /// Test hook: multiply every `plus` factor by `k`.
+    ///
+    /// The summand keeps its shape -- same number of factors, same degree, well-formed round
+    /// messages -- but is no longer the one the protocol defines. `tests/lying_prover.rs` needs
+    /// exactly that: a prover whose proof is honest everywhere except sum-check #2, so the
+    /// verifier's final comparison for #2 is reached with a consistent transcript. Without it a
+    /// tampered `rounds_m` changes `r_y` and the evaluation proof rejects first.
+    #[cfg(feature = "test-helpers")]
+    pub fn scale_plus(&mut self, k: F) {
+        for t in self.plus.iter_mut() {
+            for x in t.iter_mut() {
+                *x *= k;
+            }
+        }
+    }
 }
 
 /// Runs the prover's side: one message per variable, computed from `coins`.

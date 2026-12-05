@@ -432,6 +432,23 @@ pub fn prove(pp: &hyrax::Params, inst: &Instance, w: &[F]) -> Result<Proof, Spar
     prove_on(&mut start_transcript(inst), pp, inst, w)
 }
 
+/// Test hook: the prover of `prove`, except that `lie` may replace sum-check #2's summand.
+///
+/// It exists to pin the verifier's **final** comparison for sum-check #2. A proof whose
+/// `rounds_m` were tampered with changes `r_y`, so the evaluation proof rejects it first and that
+/// comparison is never reached; the only way to reach it with everything else honest is to compute
+/// well-formed #2 messages for a different summand. That is what this builds, and
+/// `tests/lying_prover.rs` is the one caller.
+#[cfg(feature = "test-helpers")]
+pub fn prove_with_lying_sum2(
+    pp: &hyrax::Params,
+    inst: &Instance,
+    w: &[F],
+    mut lie: impl FnMut(&mut ProductSum),
+) -> Result<Proof, SpartanError> {
+    prove_on_with(&mut start_transcript(inst), pp, inst, w, Some(&mut lie))
+}
+
 /// The prover's steps, run on a transcript the caller supplies.
 ///
 /// Lines of its own for steps 1-2, 5-6 and 8-13. Steps 3, 4 and 10 have none: step 3's constants are
@@ -447,6 +464,19 @@ fn prove_on(
     pp: &hyrax::Params,
     inst: &Instance,
     w: &[F],
+) -> Result<Proof, SpartanError> {
+    prove_on_with(t, pp, inst, w, None)
+}
+
+/// The body of `prove_on`, with a test-only hook: `lie` may replace sum-check #2's summand after
+/// the claim it must sum to has been computed. `None` is the protocol; see
+/// `prove_with_lying_sum2`.
+fn prove_on_with(
+    t: &mut Transcript,
+    pp: &hyrax::Params,
+    inst: &Instance,
+    w: &[F],
+    lie: Option<&mut dyn FnMut(&mut ProductSum)>,
 ) -> Result<Proof, SpartanError> {
     let z = inst.z(w);
     let s = inst.shape.s();
@@ -517,11 +547,14 @@ fn prove_on(
 
     // Step 11: sum-check #2, whose challenges are r_y.
     let mut sum2 = m_summand_tables(inst, &z, &eq_x, r_abc);
-    debug_assert_eq!(
-        cube_sum(&sum2),
-        merged,
-        "M sums to the merged claim, which is Lemma 5.1"
-    );
+    match lie {
+        Some(f) => f(&mut sum2),
+        None => debug_assert_eq!(
+            cube_sum(&sum2),
+            merged,
+            "M sums to the merged claim, which is Lemma 5.1"
+        ),
+    }
     let (rounds_m, ry) = run_prover(&mut sum2, M_DEGREE, t, labels::SUMCHECK2);
 
     // Steps 12-13: the claimed value of `Z~` at `r_y`, and the argument that settles it. Step 14, the

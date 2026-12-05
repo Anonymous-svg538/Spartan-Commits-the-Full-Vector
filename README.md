@@ -73,7 +73,7 @@ Acceptance is four layers (`docs/acceptance.md`), and their state is the honest 
 | Layer | State |
 |---|---|
 | 1 unit | done |
-| 2 adversarial | five cases in `tests/tamper.rs`; three further attack surfaces are registered and open (`audits/` does not exist yet) |
+| 2 adversarial | 23 cases: five in `tests/tamper.rs`, twelve in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
 | 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3) |
 | 4 numbers | measured; proof size meets the 2x bound, prover time does not |
 
@@ -86,7 +86,7 @@ Acceptance is four layers (`docs/acceptance.md`), and their state is the honest 
 - **No §7 SPARK** (data-parallel and RAM proofs) and **no §8 zero-knowledge transform**.
 - **No CLI and no instance file format.** The library takes Rust values; the only file reader is in
   `examples/cubic.rs`, deliberately outside the crate.
-- **Not audited.** The prover is about 5x the paper because its MSM is a constant-time loop
+- **Not audited by a third party.** The prover is about 5x the paper because its MSM is a constant-time loop
   (`docs/divergences.md` entry 3); on the paper's slower hardware the gap would be closer to 10x,
   so the 2x tolerance is a cross-machine comparison, not a like-for-like one.
 
@@ -124,7 +124,20 @@ python scripts/mutate.py                                       # does the suite 
 cargo test --release --test numbers -- --ignored --nocapture   # the 2^20 row, 5 runs
 cargo bench --bench snark                                      # scaling table, 2^14 ... 2^20
 cargo test --manifest-path difftest/Cargo.toml --release       # the differential layer
+
+# Property tests: a random instance must verify, a flipped bit must not, the parser must be total
+cargo test --test properties
+
+# Coverage-guided fuzzing of the parser (nightly; also needs the address-sanitizer runtime)
+cargo +nightly fuzz run parse -- -max_total_time=300
 ```
+
+The fuzz target lives in `fuzz/` and is excluded from the workspace, so it never runs with the
+suite. `fuzz/corpus/parse/honest-2^3` is a seed produced by
+`cargo test --test properties write_fuzz_seed -- --ignored`, and is regenerated after a
+wire-format change. On a Windows host without LLVM's ASAN runtime the link step fails
+(`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target is meant for Linux CI, where
+`cargo +nightly fuzz run parse` needs no extra flags.
 
 The measured `2^20` row today, median of five runs: proof 38,820 B (0.79x the paper), prover
 **3,848 ms (0.86x -- faster than the paper)**, verifier **209 ms (0.57x)**. Against the reference

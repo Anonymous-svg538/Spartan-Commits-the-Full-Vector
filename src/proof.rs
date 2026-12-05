@@ -26,9 +26,9 @@
 //! ```text
 //! u32   s                   number of rounds in each sum-check
 //! rows x 32                 the commitment, one point per row
-//! s x { u32 n, n x 32 }     sum-check #1 messages: n must be G_DEGREE + 1
+//! s x { u32 n, n x 32 }     sum-check #1 messages: n must be G_DEGREE
 //! 3 x 32                    v_A, v_B, v_C
-//! s x { u32 n, n x 32 }     sum-check #2 messages: n must be M_DEGREE + 1
+//! s x { u32 n, n x 32 }     sum-check #2 messages: n must be M_DEGREE
 //! 32                        v_Z
 //! log2(cols) x 128          the evaluation proof that settles v_Z
 //! log2(cols) x 128          the evaluation proof for the public block

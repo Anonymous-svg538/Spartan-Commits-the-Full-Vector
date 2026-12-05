@@ -219,6 +219,39 @@ MUTATIONS = [
         "let (lo, hi) = mac(t[j], *aj, b[0], c);",
         "montgomery: multiplies by one limb of b for every round",
     ),
+    # The four below disable a check instead of perturbing arithmetic: they are the systematic
+    # form of "what if the prover lies / the verifier stops checking this?".
+    (
+        "src/protocol.rs",
+        "if !inst.rows_hold(&az, &bz, &cz) {",
+        "if false && !inst.rows_hold(&az, &bz, &cz) {",
+        "prover: skips the row check, so an unsatisfying witness is proved",
+    ),
+    (
+        "src/protocol.rs",
+        "if g_at_rx != (va * vb - vc) * mle::eq_at(&tau, &rx) {",
+        "if false && g_at_rx != (va * vb - vc) * mle::eq_at(&tau, &rx) {",
+        "verify: skips sum-check #1's final comparison",
+    ),
+    (
+        "src/sumcheck.rs",
+        "if got > ell {",
+        "if false && got > ell {",
+        "verify: accepts a round polynomial above the degree bound",
+    ),
+    (
+        "src/sumcheck.rs",
+        "if got < ell {",
+        "if false && got < ell {",
+        "verify: accepts a round polynomial with too few samples",
+    ),
+    # The one this mutant needed a prover for: see `tests/lying_prover.rs`.
+    (
+        "src/protocol.rs",
+        "if m_at_ry != expected {",
+        "if false && m_at_ry != expected {",
+        "verify: skips sum-check #2's final comparison",
+    ),
 ]
 
 
