@@ -1,0 +1,7 @@
+[toolchain]
+# Pinned to the exact compiler behind the published numbers. Benchmark figures
+# ("4.5 s", "48 KB") only stay comparable across months if the compiler is fixed;
+# a floating `stable` silently changes codegen between sessions.
+# Bump deliberately, and re-measure the M4 numbers when you do.
+channel = "1.98.0"
+components = ["clippy", "rustfmt"]

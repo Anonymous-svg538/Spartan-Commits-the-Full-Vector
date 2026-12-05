@@ -1,0 +1,157 @@
+//! The two padding asymmetries, measured side by side.
+//!
+//! The two implementations pad different things:
+//!
+//! - **this crate** pads the public block: `(io, 1)` is rounded up to a power of two (`Shape::for_circuit`),
+//!   and `m = next_pow2(2^l + v)` follows. The witness never has to be a power of two long.
+//! - **upstream** pads the witness: `R1CSShape::new` asserts `num_vars` is a power of two, and its `z` then
+//!   pads the `(1, io)` half with zeros up to `|w|`, so `|Z| = 2 * next_pow2(v)`.
+//!
+//! A circuit can therefore sit on the boundary of one layout and not the other, in both directions. Two
+//! experiments, each a before/after pair, each circuit measured in both implementations:
+//!
+//! **1. the public block crosses its boundary** (`v` fixed, `k` grows by one): `2^l = next_pow2(k + 1)`
+//! jumps from 4 to 8, `2^l + v` crosses `2^18`, and only this crate notices.
+//!
+//! **2. the witness crosses its boundary** (`k` fixed, `v` grows by one): this crate doubles at
+//! `v = 2^18 - 1` because the public block already spent slots, while upstream -- which has already rounded
+//! `v` up to `2^18` -- does not; one entry later the roles reverse.
+//!
+//! The fixtures differ -- this crate's `z[r] * 1 = z[r]` against upstream's synthetic generator -- so the
+//! numbers compare implementations at a scale, not one circuit. Same caveat as `same_machine_timing_at_2_20`.
+//!
+//! ```text
+//! cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+//! ```
+
+use merlin::Transcript;
+use ref_spartan::{Instance as RefInstance, NIZKGens, NIZK};
+use spartan_v1::field::F;
+use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::r1cs::{Instance, Shape, TripletMat};
+use std::time::Instant;
+
+/// A distinct field element per index, so the witness and the public block are dense and non-constant. A
+/// vartime MSM skips zero windows, so a sparse scalar would time the benchmark instead of the layout.
+fn rand_at(i: usize) -> F {
+    let mut x = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66_D1F7_ABCD;
+    let mut b = [0u8; 64];
+    for chunk in b.chunks_mut(8) {
+        x ^= x >> 30;
+        x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        x ^= x >> 27;
+        x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
+        x ^= x >> 31;
+        chunk.copy_from_slice(&x.to_le_bytes());
+    }
+    F::from_wide(b)
+}
+
+/// `z[r] * 1 = z[r]` in every row, so any assignment satisfies the instance and the tables are dense.
+fn dense(num_io: usize, w_real: usize) -> (Instance, Vec<F>) {
+    let shape = Shape::for_circuit(num_io, w_real, 1 << 20);
+    let m = shape.num_vars;
+    let one = F::from_u64(1);
+    let konst = shape.num_io; // where the constant 1 sits in z
+    let a: Vec<(usize, usize, F)> = (0..m).map(|r| (r, r, one)).collect();
+    let b: Vec<(usize, usize, F)> = (0..m).map(|r| (r, konst, one)).collect();
+    let c: Vec<(usize, usize, F)> = (0..m).map(|r| (r, r, one)).collect();
+
+    let io: Vec<F> = (0..shape.num_io).map(rand_at).collect();
+    let w: Vec<F> = (100..100 + m - shape.num_io - 1).map(rand_at).collect();
+    let inst = Instance::new(
+        shape,
+        TripletMat::new(m, &a),
+        TripletMat::new(m, &b),
+        TripletMat::new(m, &c),
+        io,
+    );
+    (inst, w)
+}
+
+fn median(mut xs: Vec<u128>) -> u128 {
+    xs.sort_unstable();
+    xs[xs.len() / 2]
+}
+
+/// This crate on a circuit with `k` public entries and `v` private variables.
+fn ours(k: usize, v: usize, runs: usize) -> (usize, usize, u128, u128, usize) {
+    let (inst, w) = dense(k, v);
+    let pp = encode(&inst);
+    let (mut tp, mut tv) = (vec![], vec![]);
+    let mut bytes = 0;
+    for _ in 0..runs {
+        let t = Instant::now();
+        let p = prove(&pp, &inst, &w).expect("honest");
+        tp.push(t.elapsed().as_millis());
+        let t = Instant::now();
+        verify(&pp, &inst, &p).expect("honest");
+        tv.push(t.elapsed().as_millis());
+        bytes = p.byte_len();
+    }
+    (
+        inst.shape.num_io,
+        inst.shape.num_vars,
+        median(tp),
+        median(tv),
+        bytes,
+    )
+}
+
+/// Upstream on the same circuit. It cannot take `v` directly: `num_vars` must already be a power of two,
+/// which is exactly its witness padding.
+fn upstream(v: usize, k: usize) -> (usize, usize, u128, u128, usize) {
+    let n = v.next_power_of_two();
+    let (inst, vars, inputs) = RefInstance::produce_synthetic_r1cs(n, n, k);
+    let gens = NIZKGens::new(n, n, k);
+    let t = Instant::now();
+    let mut tr = Transcript::new(b"difftest/boundary");
+    let p = NIZK::prove(&inst, vars, &inputs, &gens, &mut tr);
+    let prove_ms = t.elapsed().as_millis();
+    let t = Instant::now();
+    let mut tr = Transcript::new(b"difftest/boundary");
+    let ok = p.verify(&inst, &inputs, &mut tr, &gens);
+    let verify_ms = t.elapsed().as_millis();
+    assert!(ok.is_ok(), "upstream's own proof must verify: {ok:?}");
+    (
+        n,
+        n * 2,
+        prove_ms,
+        verify_ms,
+        bincode::serialize(&p).unwrap().len(),
+    )
+}
+
+fn row(label: &str, k: usize, v: usize, runs: usize) {
+    let (io, m, p_ms, v_ms, bytes) = ours(k, v, runs);
+    let (w_pad, z, up_ms, up_v_ms, up_bytes) = upstream(v, k);
+    println!(
+        "{label:<14} ours io={io:<3} m={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
+         upstream |w|={w_pad:<8} |Z|={z:<8} {up_ms:>5}ms {up_v_ms:>4}ms {up_bytes:>6}B"
+    );
+}
+
+#[test]
+#[ignore = "release only, about 20 s: the numbers are release numbers"]
+fn the_two_boundaries() {
+    // A debug build measures 2^10 and says so; it must not refuse, because an editor's "run this test"
+    // passes `--include-ignored` without `--release` (`docs/acceptance.md`).
+    let debug = cfg!(debug_assertions);
+    let s = if debug { 10 } else { 18 };
+    let runs = if debug { 1 } else { 3 };
+    let base = 1usize << s;
+    if debug {
+        println!("smoke run: debug build, cubes of 2^{s} and one run instead of 2^18 and three.");
+    }
+
+    println!("\n-- 1. the public block crosses its boundary: v = 2^{s} - 4, k grows by one --");
+    for k in [2usize, 3, 4] {
+        row(&format!("k={k}"), k, base - 4, runs);
+    }
+
+    println!("\n-- 2. the witness crosses its boundary: k = 1, v grows by one --");
+    for v in [base - 2, base - 1, base, base + 1] {
+        let d = v as i64 - base as i64;
+        row(&format!("v=2^{s}{d:+}"), 1, v, runs);
+    }
+}

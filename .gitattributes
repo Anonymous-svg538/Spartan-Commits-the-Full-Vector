@@ -1,0 +1,4 @@
+# Store bytes exactly as they are: this tree has both LF and CRLF files, and a checkout
+# that rewrites line endings has already caused one editor-only failure (a string ending in
+# a backslash plus CRLF: rustc accepts it, rust-analyzer reports an unknown escape).
+* -text

@@ -1,0 +1,62 @@
+[package]
+name = "spartan_v1"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Spartan v1 (the SpartanNIZK tier): R1CS -> two sum-check invocations -> polynomial commitment -> Fiat-Shamir. NOT zero-knowledge."
+
+[dependencies]
+# Allowed by the dependency policy in docs/scope.md; forbidden are any crates that
+# already implement sum-check or an R1CS proof system.
+#
+# Versions match the reference implementation (no conflict). `serde` and `sha3` are
+# added when proof serialisation and the transcript arrive (M2/M3); `merlin` is
+# replaced by our own transcript, so it may never be needed.
+curve25519-dalek = "4.1.1"
+rand = "0.8"
+sha3 = "0.10"
+
+[features]
+# Fixtures shared with `tests/*.rs`. Integration tests are separate crates and cannot see
+# `#[cfg(test)]` items, so this feature compiles the helpers into the library on demand.
+test-helpers = []
+
+[dev-dependencies]
+# The package depends on itself so the integration tests can enable `test-helpers`.
+spartan_v1 = { path = ".", features = ["test-helpers"] }
+
+[[bench]]
+name = "sumcheck"
+harness = false
+
+[[bench]]
+name = "snark"
+harness = false
+
+[workspace]
+# The root crate is the sole workspace member (the plain `cargo new` layout).
+#
+# `difftest` is excluded rather than made a member, for four reasons that all come from its one
+# Git dependency, `spartan 0.9.0` pinned to a specific revision of microsoft/Spartan:
+#
+#   1. it doubles the dependency tree: 63 packages against 31 here, 32 of them only the reference
+#      implementation's (2020-era `itertools 0.10`, `bincode 1`, `flate2`, `wasm-bindgen`, ...);
+#   2. the first build must fetch that repository over the network, so a member would make offline
+#      `cargo test` fail for reasons unrelated to this crate;
+#   3. as a member it would share one lockfile with the reference's older dependencies, letting them
+#      pin versions this crate deliberately chose;
+#   4. it keeps this crate's tree free of `spartan`, so `cargo tree` shows that nothing here depends
+#      on the reference -- the differential layer runs beside this crate, not inside it.
+#
+# The cost of the separation is that the differential tests never run by accident, so they rot
+# silently when this crate's API changes. Layer 3 of `docs/acceptance.md` is the rule that keeps it
+# honest: run it explicitly after touching `r1cs`, `protocol` or `proof`.
+#
+#   cargo test --manifest-path difftest/Cargo.toml --release
+exclude = ["difftest"]
+
+[profile.release]
+# Benchmark reproducibility: stable performance plus usable symbols.
+debug = 1
+codegen-units = 1
+lto = "thin"

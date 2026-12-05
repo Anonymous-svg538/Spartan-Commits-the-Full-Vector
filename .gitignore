@@ -1,0 +1,4 @@
+# Matches at any depth: `difftest/target` is its own workspace and its own 386 MB of artifacts.
+target/
+**/*.rs.bk
+*.pdb

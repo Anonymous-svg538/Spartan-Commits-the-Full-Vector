@@ -1,0 +1,9 @@
+# The reference implementation sets the same flag (microsoft/Spartan/.cargo/config).
+# Without it every timing is systematically slower, and the "within 2x of the paper"
+# threshold would be decided by a build flag rather than by the code.
+#
+# Caveat: the binaries are then tuned for this machine and will not run correctly on
+# an older CPU. That is acceptable for local benchmarking; record the CPU model next
+# to any published number.
+[build]
+rustflags = ["-C", "target-cpu=native"]

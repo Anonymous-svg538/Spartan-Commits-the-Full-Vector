@@ -1,0 +1,22 @@
+[package]
+name = "difftest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Differential test: feed the same R1CS instance to this implementation and to microsoft/Spartan, and compare accept/reject plus proof length."
+
+[dependencies]
+# `test-helpers` gives the fixtures (`chain_instance`) that the unit tests use; the feature exists
+# for exactly this reason -- an integration crate cannot see `#[cfg(test)]` items.
+spartan_v1 = { path = "..", features = ["test-helpers"] }
+# Upstream's `NIZK::prove` takes a `merlin::Transcript`, and its proof derives `Serialize`, so the
+# length comparison needs both. The main crate uses neither for its own protocol (it has its own
+# transcript and byte format); they are here to *call* upstream, not to implement anything.
+merlin = "3"
+bincode = "1"
+# Upstream reference implementation, pinned to master at d62b961 (2026-09-14).
+# Its package is also named `spartan`, so the dependency must be aliased,
+# otherwise the names collide.
+# When bumping the rev, update the "basis revision" line in docs/scope.md as well;
+# otherwise numbers that disagree are not a bug.
+ref_spartan = { package = "spartan", git = "https://github.com/microsoft/Spartan", rev = "d62b961f9497e3c07a921b6da1457cad467598d9" }
