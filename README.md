@@ -33,12 +33,14 @@ left to rebuild, so the closed form is replaced by a **public-block check**: the
 evaluates the committed vector at a transcript-chosen point whose leading coordinates are zero
 and compares it with its own `(io, 1)`'s extension, through a second evaluation proof.
 
-Why: the paper's layout needs `|w| <= m/2`, so a `2^20` witness forces `m = 2^21` there, and
-every fixture has to invent a public block of size `m/2`; this layout lets `m` follow the
-circuit as written (`|w| = 2^20 - 16` keeps `m = 2^20`). The price: the commitment covers `m`
-entries instead of `m/2`, and the check is sound with probability `k/|F|` (`k = log2(|io| + 1)`)
-instead of unconditionally. The full accounting, and what the WLOG does and does not say about
-each layout: `docs/divergences.md` entry 1.
+The motivation was to lift the paper's restriction on the witness length: the paper's layout needs
+`|w| <= m/2`, so a `2^20` witness forces `m = 2^21` there and every fixture has to invent a public
+block of size `m/2`; this layout lets `m` follow the circuit as written (`|w| = 2^20 - 16` keeps
+`m = 2^20`). The cost is one restriction traded for another, plus one extra step: the commitment
+covers `m` entries instead of `m/2`; the public-block check is a second evaluation proof
+(+1,280 B at `2^20`); and the block itself must be a power of two -- a constraint on `|io|` where
+the paper had none -- which is where the `k/|F|` soundness term (`k = log2(|io| + 1)`) comes from.
+The full accounting: `docs/divergences.md` entry 1.
 
 ## Cost: this crate against the paper and against upstream
 
