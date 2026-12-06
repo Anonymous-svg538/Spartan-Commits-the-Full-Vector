@@ -9,7 +9,9 @@ R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Sham
 > costs: see `docs/zk-gap.md`.
 
 Basis: *Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*,
-ePrint 2019/550 / CRYPTO 2020 (Theorem 4.1 + Theorem 5.1 + Theorem A.1).
+[Paper](https://eprint.iacr.org/2019/550.pdf) (ePrint 2019/550 / CRYPTO 2020), Theorem 4.1 +
+Theorem 5.1 + Theorem A.1. Reference implementation:
+[`microsoft/Spartan`](https://github.com/microsoft/Spartan) (MIT).
 
 With Fiat-Shamir this is a **non-interactive argument (a NIARK)**: not a NIZK (the §8
 zero-knowledge transform is not implemented) and not a SNARK (neither is §6's sublinear
@@ -56,14 +58,17 @@ prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 
 **Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-05, `2^18`
 region; median of three for this crate, one run for upstream). Both implementations run the
-same circuit; they differ only in what each pads, and the cubes follow:
+same circuit; they differ only in what each pads, and the cubes follow. The paper's counts
+`|io|` and `|w|`, and upstream's total `|Z|`, are spelled without the bars inside the table --
+a literal pipe character in a cell is what splits the row in renderers that do not honour code
+spans -- but they are the same quantities:
 
-| circuit | this crate `m` | upstream ` | Z   | `           | prover, ours / upstream           | proof, ours / upstream |                  |                   |
-| ------- | -------------- | ---------- | --- | ----------- | --------------------------------- | ---------------------- | ---------------- | ----------------- |
-| `       | io             | = 4`, `    | w   | = 2^18 - 4` | 2^19 (block pad doubles the cube) | 2^19                   | 2,041 / 888 ms   | 22,268 / 30,528 B |
-| `       | io             | = 1`, `    | w   | = 2^18 - 1` | 2^19                              | 2^19                   | 2,039 / 876 ms   | 22,268 / 30,528 B |
-| `       | io             | = 1`, `    | w   | = 2^18 - 2` | 2^18                              | 2^19                   | 1,003 / 880 ms   | 21,844 / 30,528 B |
-| `       | io             | = 1`, `    | w   | = 2^18 + 1` | 2^19                              | 2^20                   | 2,045 / 1,597 ms | 22,268 / 31,280 B |
+| circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
+|---|---|---|---|---|
+| io = 4, w = 2^18 - 4 | 2^19 (block pad doubles the cube) | 2^19 | 2,041 / 888 ms | 22,268 / 30,528 B |
+| io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,039 / 876 ms | 22,268 / 30,528 B |
+| io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 1,003 / 880 ms | 21,844 / 30,528 B |
+| io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,045 / 1,597 ms | 22,268 / 31,280 B |
 
 Equal cubes mean this crate's prover is **2.3x** slower (row 2); one entry inside the boundary,
 its cube is half and the prover is only **+14%** (row 3). The two layouts charge their factor
