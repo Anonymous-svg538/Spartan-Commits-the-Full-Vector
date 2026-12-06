@@ -128,15 +128,15 @@ cargo test --manifest-path difftest/Cargo.toml --release       # the differentia
 # Property tests: a random instance must verify, a flipped bit must not, the parser must be total
 cargo test --test properties
 
-# Coverage-guided fuzzing of the parser (nightly; also needs the address-sanitizer runtime)
-cargo +nightly fuzz run parse -- -max_total_time=300
+# Coverage-guided fuzzing of the parser (from fuzz/, nightly; also needs the address-sanitizer runtime)
+cargo +nightly fuzz run parse -- -dict=parse.dict -max_total_time=300
 ```
 
 The fuzz target lives in `fuzz/` and is excluded from the workspace, so it never runs with the
 suite. `fuzz/corpus/parse/honest-2^3` is a seed produced by
 `cargo test --test properties write_fuzz_seed -- --ignored`, and is regenerated after a
 wire-format change -- a stale seed is the first thing the harness would reject, since it asserts that
-the verdict agrees with provenance (only that one byte string may be accepted). The other 50 corpus
+the verdict agrees with provenance (only that one byte string may be accepted). The other 49 corpus
 entries are the minimized output of the 2026-12-06 campaign (see the audit): they parse or are
 rejected, none of them is accepted, and they are what makes a future run start from coverage
 instead of from one seed. On the Windows host the link step fails without LLVM's ASAN runtime
