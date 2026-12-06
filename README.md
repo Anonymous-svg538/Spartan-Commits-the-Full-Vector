@@ -46,7 +46,7 @@ All numbers below are same-machine, release, single-threaded, `-C target-cpu=nat
 in Environment). Each row carries its date and its harness; the provenance rule is
 `docs/acceptance.md`.
 
-**The `2^20` instance** (2026-12-06, `tests/numbers.rs`, median of five):
+**The `2^20` instance** (2026-12-06 UTC+8, `tests/numbers.rs`, median of five):
 
 | | proof | prover | verifier |
 |---|---|---|---|
@@ -56,7 +56,7 @@ in Environment). Each row carries its date and its harness; the provenance rule 
 Against `microsoft/Spartan` at `2^20` on this machine (the difftest run):
 prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 
-**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-05, `2^18`
+**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-05 UTC+8, `2^18`
 region; median of three for this crate, one run for upstream). Both implementations run the
 same circuit; they differ only in what each pads, and the cubes follow. The paper's counts
 `|io|` and `|w|`, and upstream's total `|Z|`, are spelled without the bars inside the table --
@@ -99,7 +99,7 @@ adds, and it is out of scope here (`docs/scope.md`). The remaining differences:
    field arithmetic (14.6 ns per multiply against dalek's 66.5). Each entry records the
    condition under which it must be reverted. They are also why the verifier ends up **faster**
    than upstream's (222 vs 326 ms), together with evaluation tables built once and shared.
-5. The prover's stages at `2^20` (alongside the 2026-12-03 row): `commit` 2.88 s (74%),
+5. The prover's stages at `2^20` (alongside the 2026-12-03 UTC+8 row): `commit` 2.88 s (74%),
    sum-check #1 0.48 s (12%), `v_abc` 0.07 s, sum-check #2 0.31 s (8%), the two evaluation
    arguments 0.16 s. Getting there took the seven 2026-12-03 changes (dalek's multiscalar
    routine for the commitment, one traversal per sum-check round, shared evaluation tables,
@@ -157,9 +157,9 @@ Done, stated as claims a stranger can check rather than as a green badge:
 - **Agreement with the reference implementation.** The same circuits run against
   `microsoft/Spartan` at the pinned revision and the verdicts are compared on this machine and
   toolchain (one comparison upstream's API does not expose).
-- **Coverage-guided fuzzing of the parser.** 864,031 executions in 121 s (2026-12-06): no crash,
+- **Coverage-guided fuzzing of the parser.** 864,031 executions in 121 s (2026-12-06 UTC+8): no crash,
   timeout, or out-of-memory.
-- **The measured numbers** (2026-12-06): proof 0.79x the paper's, prover 0.89x, verifier 0.59x --
+- **The measured numbers** (2026-12-06 UTC+8): proof 0.79x the paper's, prover 0.89x, verifier 0.59x --
   all three inside their bounds.
 
 `python scripts/check.py --full` reruns all of the above (about 3.5 min); the fast gate takes
@@ -185,7 +185,6 @@ about 25 s.
 - Benchmarks must run single-threaded (the crate spawns no threads and has no multicore feature)
 - `.cargo/config.toml` sets `-C target-cpu=native`, matching the reference implementation;
   record the CPU model next to any published number (this machine: AMD Ryzen 7 9700X).
-  All dates are the machine's local time, UTC+8.
 
 ## Running
 
@@ -221,7 +220,7 @@ cargo test --test properties
 cargo test --test numbers -- --ignored --nocapture                                   # 2^12 smoke, one proof
 cargo test --test golden regenerate -- --ignored --nocapture                         # prints the digests
 cargo test --test properties write_fuzz_seed -- --ignored                            # rewrites the fuzz seed
-cargo test speed_against_the_field_it_replaced -- --ignored --nocapture          # field micro-benchmark
+cargo test --lib speed_against_the_field_it_replaced -- --ignored --nocapture      # field micro-benchmark
 cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture  # 2^10 smoke, one run
 cargo test --manifest-path difftest/Cargo.toml --test diff -- --ignored --nocapture      # 2^15, about 37 s
 
@@ -234,11 +233,11 @@ suite. `fuzz/corpus/parse/honest-2^3` is a seed produced by
 `cargo test --test properties write_fuzz_seed -- --ignored`, and is regenerated after a
 wire-format change -- a stale seed is the first thing the harness would reject, since it asserts that
 the verdict agrees with provenance (only that one byte string may be accepted). The other 49 corpus
-entries are the minimized output of the 2026-12-06 campaign (see the audit): they parse or are
+entries are the minimized output of the 2026-12-06 (UTC+8) campaign (see the audit): they parse or are
 rejected, none of them is accepted, and they are what makes a future run start from coverage
 instead of from one seed. On the Windows host the link step fails without LLVM's ASAN runtime
 (`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target runs under WSL or Linux CI, where
-`cargo +nightly fuzz run parse` needs no extra flags. The 2026-12-06 campaign was WSL Ubuntu 22.04
+`cargo +nightly fuzz run parse` needs no extra flags. The 2026-12-06 (UTC+8) campaign was WSL Ubuntu 22.04
 (nightly, cargo-fuzz 0.13.2, ASAN): 864,031 executions in 121 s, no crash, timeout or OOM.
 
 ## Module -> paper map
