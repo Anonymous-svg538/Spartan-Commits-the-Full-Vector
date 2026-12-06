@@ -1,7 +1,8 @@
 # A comment that cites a file the reader cannot open
 
 Situation: `tests/numbers.rs` opened with "Thresholds are the paper's values with the 2x tolerance of plan §7".
-"Plan" is `D:\ZKP\SPARTAN_PLAN.md`: the private handoff document, outside the repository, written in Chinese. A
+"Plan" is `SPARTAN_PLAN.md`, the private handoff document kept outside the repository (next to it, in
+Chinese). A
 reader of this crate cannot resolve that reference at all -- the sentence is jargon, not documentation.
 
 The same citation had leaked into three more shipped places: `docs/divergences.md` entry 1 ("plan §0 and §14"),
