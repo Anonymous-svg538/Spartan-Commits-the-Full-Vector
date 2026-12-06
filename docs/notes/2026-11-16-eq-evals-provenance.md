@@ -33,5 +33,6 @@ structure.
 
 The recursion is the standard one (it appears in any multilinear IOP implementation), so
 there is no borrowing dispute; but since the structure was followed, it is recorded here.
-Guard: `eq_evals_matches_brute_force` and `eq_evals_known_values` pin the semantics; a
+Guard: `eq_known_values` and `eq_matches_brute_force` (then named `eq_evals_known_values` /
+`eq_evals_matches_brute_force`) pin the semantics; a
 reversed bit order (big-endian is the convention) fails `known_values` immediately.

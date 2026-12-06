@@ -10,7 +10,7 @@ public until a probe showed how quietly it breaks:
 | what was done | what happened |
 |---|---|
 | `rows`/`cols` longer than `vals` | `len()` reports `vals.len()`, the extra triples are silently ignored, the matrix is wrong and no error is raised |
-| `vals` longer than `rows`/`cols` | `mul_vec` indexes past the end and panics with "index out of bounds" |
+| `vals` longer than `rows`/`cols` | `mac_vec` (then `mul_vec`) indexes past the end and panics with "index out of bounds" |
 
 A silently wrong matrix is worse than a panic, because the proof it produces is well formed and
 merely false. So the fields are private and the only ways in are:

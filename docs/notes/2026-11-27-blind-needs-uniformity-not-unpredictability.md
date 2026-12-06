@@ -11,6 +11,9 @@ The hierarchy is one-way:
 Neither arrow reverses. A PRG's output is unpredictable and not uniform; a value uniform on a small
 set the adversary cannot locate is unpredictable and statistically far from uniform.
 
+(The function itself went away in the 2026-12-01 Hyrax wiring -- the wire format no longer carries a
+blind factor; this note's reasoning is about what a blind must be, which survives the function.)
+
 For a Pedersen blind, what decides hiding is the distribution of the commitment `C = sum v_i G_i + b H`:
 
 | distribution of `b` | property obtained |

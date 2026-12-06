@@ -13,7 +13,7 @@ Written out:
 
 | fact | consequence |
 |---|---|
-| `Z` opens with `io` and the constant `1` (`io_prefix`) | the verifier's statement is inside the committed vector, not beside it |
+| `Z` opens with `io` and the constant `1` (the public block, then called `io_prefix`) | the verifier's statement is inside the committed vector, not beside it |
 | the commitment is unconstrained until checked | a prover may commit to an `io'` of its choosing and prove that statement |
 | the verifier holds only its own `io` | it must compare the visible prefix against its own `(io, 1)` |
 

@@ -23,7 +23,9 @@ The error is still raised before anything is returned to the caller; the transcr
 local to the aborted run. `tests` cover both directions: `a_wrong_witness_is_refused` (existing) and the new
 `the_first_message_carries_the_cube_sum`, which pins that `g_1(0) + g_1(1)` equals the traversal's value on a
 satisfying witness and differs from zero on a perturbed one -- otherwise the check would either refuse honest work
-or pass false work.
+or pass false work. (That test is gone since 2026-12-04, when the prover-side refusal moved to the row check
+`the_refusal_is_the_row_check`; the fact it pinned still holds, and `cube_sum` remains sum-check #2's starting
+claim.)
 
 ## What it changed
 

@@ -22,3 +22,6 @@ position.
 Why it was easy to miss: the helper is two lines and reads naturally -- "the values as bytes, plus
 the blind". The neighbours' preallocation is a convention, not something the compiler asks for, so
 nothing failed; the cost only shows up on the largest instance.
+
+(`opening_bytes` itself went away in the 2026-12-01 Hyrax wiring, when the wire format stopped
+carrying a toy opening; the rule survives in the remaining byte-assembly helpers.)

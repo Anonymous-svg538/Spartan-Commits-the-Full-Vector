@@ -53,7 +53,9 @@ if that had been expensive it would have shown up in the commitment stage, and i
 ## The contract test runs twice now
 
 The behavioural tests that used to pin `F`'s arithmetic (a product that wraps near `ell`, a wide reduction, two
-values far above 64 bits, the encoding rules) are now `field::tests::pinned`, and `field_legacy` keeps its own copy.
+values far above 64 bits, the encoding rules) now live in `field::tests` -- the
+`decode_rejects_noncanonical`, `wide_reduction_matches_python_bigint`, `mul_matches_python_bigint` and edge-case
+family -- and `field_legacy` keeps its own copy of the same list.
 Two implementations, one contract: that is what makes keeping the old file worth its space.
 
 ## Mutation coverage of the new code

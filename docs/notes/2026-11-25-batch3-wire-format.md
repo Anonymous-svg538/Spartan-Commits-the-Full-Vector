@@ -78,7 +78,7 @@ parses its own bytes. Nine unit tests and eight integration tests cover it:
 | `a_tampered_v_abc_is_rejected` | the step-7 identity |
 | `a_tampered_rounds_g_is_rejected` | the sum-check chain |
 | `a_tampered_commitment_is_rejected` | step 1 vs the opening |
-| `a_tampered_opening_is_rejected` | the binding property of the commitment |
+| `a_tampered_opening_is_rejected` (now `a_tampered_evaluation_proof_is_rejected`) | the binding property of the commitment |
 | `the_same_proof_under_a_different_io_is_rejected` | the public-prefix check |
 | `the_absorption_order_is_the_declared_one` | the table above, label by label and kind by kind |
 | `tests/roundtrip.rs` (3) | 2^10 chain instance: accept, refuse, byte-stable round trip |

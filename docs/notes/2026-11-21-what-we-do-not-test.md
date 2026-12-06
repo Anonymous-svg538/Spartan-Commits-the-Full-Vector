@@ -32,12 +32,14 @@ and the table length the protocol consumes). Per-function properties stay in `mo
 the code, where they can reach private items. The split is deliberate: the integration test is a
 usage example that cannot be satisfied by accident, the unit tests are the detailed ones.
 
-## Known weak spot, not yet decided
+## Known weak spot, resolved 2026-11-23
 
-`r1cs::tests::row_weights_match_eval_on_the_cube` currently asserts
+`r1cs::tests::row_weights_match_eval_on_the_cube` asserted
 `sum_j w_j * eq~(a, j) = w_a` for one `a`. That identity holds for any vector `w`, so the test
-passes even when `row_weights` is wrong -- it is a vacuous test. It should either compare against
-an independent implementation (brute force over the triplets) or be deleted.
+passed even when `row_weights` was wrong -- it was a vacuous test. It was replaced by
+`col_weights_is_the_matrix_factor_on_the_cube`, which compares every entry against `eval(r_x, e_j)`
+-- two independent computations -- see `2026-11-23-the-parameter-that-is-a-table-not-a-point.md`.
+This section stays as the record of what the weakness was.
 
 ## Which assertions stay
 

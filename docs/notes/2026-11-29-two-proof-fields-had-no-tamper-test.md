@@ -10,7 +10,7 @@ them:
 | `v_abc` | yes |
 | `rounds_m` | **no** |
 | `v_z` | **no** |
-| `opening` | yes |
+| `opening` (now `eval` + `public_eval`) | yes |
 
 Neither omission had a reason. It reads like the tests were written as "one of each kind" -- one message
 list, one claim, one commitment, one opening -- and the second message list and the second claimed value
@@ -25,7 +25,8 @@ Measured (temporary probe, then reverted):
 
 `v_z` is the last value absorbed for which no challenge follows, so a wrong `v_z` moves nothing else and
 the rejection is deterministic: it comes from the opening check in steps 12-14. That is why its test can
-assert the exact variant, like `a_tampered_opening_is_rejected` and unlike the message-list tests.
+assert the exact variant, like `a_tampered_evaluation_proof_is_rejected` (then
+`a_tampered_opening_is_rejected`) and unlike the message-list tests.
 
 `rounds_m` is the same shape as `rounds_g`: the altered message changes the challenge derived from it,
 so which round trips is an implementation detail, and the test asserts only `is_err()`.
@@ -40,7 +41,8 @@ become 92.
 | `src/protocol.rs` | `a_tampered_rounds_m_is_rejected`, `a_tampered_v_z_is_rejected` |
 
 Naming, same day: with two message-list tests the family now reads by field, like the rest of the tamper
-set (`a_tampered_v_abc_is_rejected`, `a_tampered_opening_is_rejected`):
+set (`a_tampered_v_abc_is_rejected`, `a_tampered_evaluation_proof_is_rejected`, then
+`a_tampered_opening_is_rejected`):
 
 | before | after |
 |---|---|

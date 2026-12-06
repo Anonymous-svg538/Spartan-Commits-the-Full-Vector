@@ -18,7 +18,8 @@ input whose header claims `s = 59`:
 A debug build is what a reviewer runs, so a 14 KB input could take the verifier down. Both guards now
 use checked arithmetic (`checked_add` / `checked_mul`), and the round-list guard does too: its
 `count * (4 + expected * 32)` has the same shape, with `count` also arriving from the wire. Tests:
-`a_header_whose_length_check_would_overflow_is_rejected` and the earlier
+`a_header_whose_layout_does_not_fit_is_rejected` (then named
+`a_header_whose_length_check_would_overflow_is_rejected`) and the earlier
 `a_header_claiming_more_rounds_than_the_bytes_hold_is_rejected`. One mutation covers it (`parse:
 unchecked multiply in the opening guard`).
 
