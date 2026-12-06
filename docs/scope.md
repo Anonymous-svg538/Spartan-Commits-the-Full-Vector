@@ -1,9 +1,8 @@
 # Scope (v1)
 
 Basis: *Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*,
-ePrint 2019/550 / CRYPTO 2020.
-Local PDF: `C:\Users\28709\Pictures\ZKML\Articles\Efficient and General-Purpose zkSNARKs without Trusted Setup.pdf`
-(no Chinese translation is shipped with this repository; the translation lives outside it.)
+ePrint 2019/550 / CRYPTO 2020 (https://eprint.iacr.org/2019/550).
+(No Chinese translation is shipped with this repository; the translation lives outside it.)
 
 ## Implementation target: Theorem 5.1
 
