@@ -134,10 +134,11 @@ cargo test
 ```
 
 First run also downloads the three direct dependencies (~25 MB, ~10 s), after which everything
-is offline. All 13 test targets are green -- 178 tests, of which two are ignored: the `2^20`
+is offline. All 13 test targets are green -- 182 tests, 178 passing and four ignored: the `2^20`
 measurement (about 25 s in release; in a debug build it runs once at `2^12` and says so,
-because five proofs at `2^20` take about 40 minutes there) and the golden-digest regenerator
-(`-- --ignored regenerate --nocapture` prints the values instead of checking them).
+because five proofs at `2^20` take about 40 minutes there), the golden-digest regenerator
+(`-- --ignored regenerate --nocapture` prints the values instead of checking them), the
+fuzz-seed writer, and the field micro-benchmark against the arithmetic it replaced.
 `tests/golden.rs` takes about 5 s of the default run, because it produces three real proofs;
 that is the price of pinning bytes.
 
@@ -166,6 +167,14 @@ Done, stated as claims a stranger can check rather than as a green badge:
 
 `python scripts/check.py --full` reruns all of the above (about 3.5 min); the fast gate takes
 about 25 s.
+
+## History
+
+The implementation was developed from 2026-11-16 onward as a local project without version
+control; git was adopted on 2026-12-05, when the work to that point went in as one initial
+import, and the repository was published on 2026-12-07 -- so the commit history does not
+mirror the timeline recorded in `docs/notes/`. All dates here are UTC+8, the machine's local
+time.
 
 ## What this does not do
 
@@ -239,7 +248,7 @@ the verdict agrees with provenance (only that one byte string may be accepted). 
 entries are the minimized output of the 2026-12-06 (UTC+8) campaign (see the audit): they parse or are
 rejected, none of them is accepted, and they are what makes a future run start from coverage
 instead of from one seed. On the Windows host the link step fails without LLVM's ASAN runtime
-(`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target runs under WSL or Linux CI, where
+(`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target runs under WSL or a Linux host, where
 `cargo +nightly fuzz run parse` needs no extra flags. The 2026-12-06 (UTC+8) campaign was WSL Ubuntu 22.04
 (nightly, cargo-fuzz 0.13.2, ASAN): 864,031 executions in 121 s, no crash, timeout or OOM.
 
@@ -247,19 +256,19 @@ instead of from one seed. On the Windows host the link step fails without LLVM's
 
 Every module carries a `PAPER_REF` constant naming its section and printed page.
 
-| Module                                   | Paper location                                                   |     |
-| ---------------------------------------- | ---------------------------------------------------------------- | --- |
-| `field`                                  | §2.1 (p. 8); library choice in §9 (p. 32)                        |     |
-| `group`                                  | §2.2, §2.4 (pp. 9-12)                                            |     |
-| `transcript`                             | §5.2 closing paragraph (p. 22), §8 (p. 31)                       |     |
-| `sumcheck` (incl. the round polynomials) | §3 (pp. 12-15), Figure 3 (p. 13), §5.1 steps 5 and 11 (p. 20)    |     |
-| `mle`                                    | §2.3 (p. 10), §7.2.3 optimisation 4 (p. 30)                      |     |
-| `r1cs`                                   | Definition 2.1 (p. 8), §5.1 step 16 (p. 20)                      |     |
-| `encoding`                               | Theorem 4.1 (p. 16), §4, Lemma 5.1 (p. 19)                       |     |
-| `protocol`                               | §5.1 (pp. 18-21), §5.2 (p. 22), §8 (p. 31)                       |     |
-| `proof`                                  | §5.1 (pp. 20-21), §5.2 (p. 22) -- the object and its byte format |     |
-| `errors`                                 | —                                                                |     |
-| `pcs/{toy,hyrax}`                        | Definition 2.10 (p. 11), §2.4, [103] Hyrax                       |     |
+| Module                                   | Paper location                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `field`                                  | §2.1 (p. 8); library choice in §9 (p. 32)                        |
+| `group`                                  | §2.2, §2.4 (pp. 9-12)                                            |
+| `transcript`                             | §5.2 closing paragraph (p. 22), §8 (p. 31)                       |
+| `sumcheck` (incl. the round polynomials) | §3 (pp. 12-15), Figure 3 (p. 13), §5.1 steps 5 and 11 (p. 20)    |
+| `mle`                                    | §2.3 (p. 10), §7.2.3 optimisation 4 (p. 30)                      |
+| `r1cs`                                   | Definition 2.1 (p. 8), §5.1 step 16 (p. 20)                      |
+| `encoding`                               | Theorem 4.1 (p. 16), §4, Lemma 5.1 (p. 19)                       |
+| `protocol`                               | §5.1 (pp. 18-21), §5.2 (p. 22), §8 (p. 31)                       |
+| `proof`                                  | §5.1 (pp. 20-21), §5.2 (p. 22) -- the object and its byte format |
+| `errors`                                 | —                                                                |
+| `pcs/{toy,hyrax}`                        | Definition 2.10 (p. 11), §2.4, [103] Hyrax                       |
 
 Page numbers are the printed page footers of the ePrint PDF (41 pages). Two anchors worth noting
 because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
