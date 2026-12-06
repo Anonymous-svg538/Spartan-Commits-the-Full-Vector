@@ -136,14 +136,6 @@ No configuration, no keys, no data files: a clean clone plus `cargo test` is the
 
 ## Status
 
-| Milestone | Content | State |
-|---|---|---|
-| M0 | Skeleton | done (2026-11-16) |
-| M1 | encoding: Theorem 4.1 | done (2026-11-18) |
-| M2 | sum-check: both invocations of §5.1 | done (2026-11-22) |
-| M3 | toy-commitment closure + five tamper cases | done (2026-11-25) |
-| M4 | Hyrax commitment, wire format, `2^20` numbers | done (2026-12-02; re-measured 2026-12-06): 38,820 B proofs, 215 ms verification, 4,004 ms prover -- inside every threshold |
-
 Acceptance is four layers (`docs/acceptance.md`), and their state is the honest summary of what
 "done" means here:
 
