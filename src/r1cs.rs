@@ -15,6 +15,8 @@
 //!
 //! Paper: Definition 2.1 (printed p. 8); §5.1 step 16 (printed p. 20).
 
+use sha3::{Digest, Sha3_256};
+
 use crate::field::{F, ZERO};
 use crate::mle;
 
@@ -241,7 +243,39 @@ impl TripletMat {
     }
 }
 
+/// A 32-byte digest of the three matrices, in a fixed encoding: per matrix, the entry count as
+/// `u64` little-endian followed by `(row, col, value)` with rows and columns as `u64` and values in
+/// `F::to_bytes` form.
+///
+/// Every variable-length part is length-prefixed, so a matrix cannot be confused with the next
+/// one's prefix. Entries are hashed in `(row, col)` order, not in storage order: two parties that
+/// build the same circuit and insert their triplets in a different order must still agree, since a
+/// reordering is the same matrix (it produces the same `M * z`) and would otherwise turn into a
+/// proof that fails to verify for no visible reason. Checking whether the entries are already
+/// sorted costs one pass, so the sort only runs when it has to.
+fn matrices_digest(a: &TripletMat, b: &TripletMat, c: &TripletMat) -> [u8; 32] {
+    let mut h = Sha3_256::new();
+    for mt in [a, b, c] {
+        let mut v: Vec<(usize, usize, F)> = mt.entries().collect();
+        if !v.windows(2).all(|w| (w[0].0, w[0].1) <= (w[1].0, w[1].1)) {
+            v.sort_unstable_by_key(|&(row, col, _)| (row, col));
+        }
+        h.update((v.len() as u64).to_le_bytes());
+        for (row, col, val) in v {
+            h.update((row as u64).to_le_bytes());
+            h.update((col as u64).to_le_bytes());
+            h.update(val.to_bytes());
+        }
+    }
+    h.finalize().into()
+}
+
 /// An R1CS instance: shape, the three matrices, and the public input.
+///
+/// `digest` is a hash of the three matrices, computed once here and absorbed into the transcript by
+/// `protocol::start_transcript`. Without it the transcript would bind only the shape and `io`, and two
+/// circuits with the same shape and public input would share every challenge -- see
+/// `tests/statement_binding.rs` and finding F7 in `audits/2026-12-05-red-team.md`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Instance {
     pub shape: Shape,
@@ -249,6 +283,7 @@ pub struct Instance {
     pub b: TripletMat,
     pub c: TripletMat,
     pub io: Vec<F>,
+    digest: [u8; 32],
 }
 
 impl Instance {
@@ -267,7 +302,21 @@ impl Instance {
                 shape.num_nonzeros
             );
         }
-        Instance { shape, a, b, c, io }
+        let digest = matrices_digest(&a, &b, &c);
+        Instance {
+            shape,
+            a,
+            b,
+            c,
+            io,
+            digest,
+        }
+    }
+
+    /// The digest of the constraint matrices, absorbed into the transcript at the start of the
+    /// protocol. Public because the transcript layer needs it; it is not otherwise part of the API.
+    pub fn matrices_digest(&self) -> &[u8; 32] {
+        &self.digest
     }
 
     /// `z = (io, 1, w)`.

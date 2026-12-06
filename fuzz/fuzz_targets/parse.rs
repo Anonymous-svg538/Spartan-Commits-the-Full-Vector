@@ -21,6 +21,10 @@ use spartan_v1::protocol::{encode, verify};
 use spartan_v1::r1cs::Instance;
 use spartan_v1::test_support::chain_instance;
 
+/// The one byte string in the corpus that came from `prove`. Everything else the fuzzer generates
+/// is a mutation of it or of noise, so everything else must be rejected.
+const HONEST: &[u8] = include_bytes!("../corpus/parse/honest-2^3");
+
 fn instance() -> &'static (Instance, hyrax::Params) {
     static INSTANCE: OnceLock<(Instance, hyrax::Params)> = OnceLock::new();
     INSTANCE.get_or_init(|| {
@@ -33,6 +37,17 @@ fn instance() -> &'static (Instance, hyrax::Params) {
 fuzz_target!(|data: &[u8]| {
     if let Ok(proof) = Proof::from_bytes(data) {
         let (inst, pp) = instance();
-        let _ = verify(pp, inst, &proof);
+        // `assert_eq!` on the verdict, not `let _ =`: a mutation that still verifies is a soundness
+        // break, and discarding the result would make this harness unable to see one. The seed is
+        // the only input that may be accepted -- `prove` is deterministic for a fixed instance, so
+        // it is the only honest proof there is. Seeding the corpus with a second honest proof would
+        // trip this assert, which is the intended behaviour: extend the allowance deliberately or
+        // not at all.
+        let accepted = verify(pp, inst, &proof).is_ok();
+        assert_eq!(
+            accepted,
+            data == HONEST,
+            "a proof accepted that did not come from `prove`"
+        );
     }
 });

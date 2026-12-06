@@ -17,6 +17,12 @@
 //! protocol, update the constant in the same commit and say why there. Otherwise it is a bug, and the
 //! digests are here to make it a loud one rather than a proof that "sometimes" fails.
 //!
+//! Moved a second time, deliberately (2026-12-05): the transcript now absorbs a digest of the three
+//! constraint matrices, so a proof is bound to the circuit and not only to its shape and public input
+//! (finding F7 in `audits/2026-12-05-red-team.md`; `tests/statement_binding.rs` is the test). Proof
+//! sizes are unchanged -- the digest is absorbed, not sent -- but every challenge moved, so every
+//! digest above did.
+//!
 //! Moved once so far, deliberately (2026-12-04): a round message now carries `ell` samples instead of
 //! `ell + 1`, because `g(1)` is determined by the claim (`g(0) + g(1) = e`) and the verifier
 //! reconstructs it. That shortened the proof (2^8: 3,524 -> 3,012 B; 2^10: 4,756 -> 4,116 B; 2^12:
@@ -51,9 +57,9 @@ const ELL_MINUS_ONE: [u8; 32] = [
 
 /// `(scale, expected SHA3-512 of the proof bytes, expected length)`.
 const PROOFS: &[(usize, &str, usize)] = &[
-    (8, "f1cbd1992b713b5200bd3c3c35f8ea2d2d280021e59fa96d0f507a5c95dd33a54e98b39a450a794914e99d2a0e871da4bab370da5ff96ded2bc6e59542361277", 3012),
-    (10, "050ecdca089acc75d761f43896b285cafd84eaf89867e929b94b30fc8f70c96b3df835e51fe799c3c3df15c5fdb64c9a690487a2dc9950fe07d5a68c4d31c55b", 4116),
-    (12, "b0e0539bb31a4a38bcf5431c8aeee7c066d3b9bd7edaed2c7f1ce7701a2096d658b15778e3445f1f1af2016f2880f1694ccb4808337f26add7dd97577d0c45bd", 5732),
+    (8, "705a3b7d1a1f206857b2198a11173657ddc64b1d12f33da689183d582d93d0263b13a8c4716edf7c97ddab18912c2f4f2051ec4405338d743dc445a6d83f46fc", 3012),
+    (10, "74c66b13d22030c6152113122ad79e2de6eea62afd8aa27b8d89b2e9ead840f8bfe906603f73efff4bf5651c8f19d2a86a57367784e639a094c850eb2bcdae5d", 4116),
+    (12, "302e4437c69612505904f8f81e7ebc7057ca957e4146bfd9edd239a3d0785a4cbffda152627d3a1d7bd02284a6e0a5315408ff3d9d3e10565a2b219e6aa297f8", 5732),
 ];
 
 /// SHA3-512 over the parts, concatenated, as lowercase hex.

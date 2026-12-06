@@ -226,6 +226,9 @@ pub fn check_m_sum(t: F, coins: &[F], rounds: &[RoundPoly]) -> Result<F, Spartan
 pub mod labels {
     pub const SHAPE: &str = "shape";
     pub const IO: &str = "io";
+    /// Digest of the three constraint matrices: the shape and the public input do not name a
+    /// circuit on their own (finding F7).
+    pub const MATRICES: &str = "matrices";
     pub const COMMIT: &str = "commit";
     pub const TAU: &str = "tau";
     /// Sum-check #1: one label serves both the round messages and their challenges. Reusing it is
@@ -355,6 +358,11 @@ fn public_block_point(inst: &Instance, t: &mut Transcript) -> Vec<F> {
 fn absorb_statement(t: &mut Transcript, inst: &Instance) {
     t.absorb(labels::SHAPE, &shape_bytes(&inst.shape));
     t.absorb(labels::IO, &fields_bytes(&inst.io));
+    // The shape and `io` do not name a circuit: two instances that agree on both share every
+    // challenge, and only the final matrix evaluation would separate them -- a single random linear
+    // equation in the matrix entries, which a prover who chose the matrices could always satisfy.
+    // The digest closes that (finding F7 in `audits/2026-12-05-red-team.md`).
+    t.absorb(labels::MATRICES, inst.matrices_digest());
 }
 
 /// A transcript positioned after the statement: the state both sides start the protocol from.
@@ -1194,6 +1202,8 @@ mod tests {
         let mut want: Vec<(&str, bool)> = vec![
             (labels::SHAPE, false),
             (labels::IO, false),
+            // The digest of the matrices: shape and `io` do not name a circuit (finding F7).
+            (labels::MATRICES, false),
             (labels::COMMIT, false),
         ];
         want.extend(std::iter::repeat_n((labels::TAU, true), s));
