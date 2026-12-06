@@ -1,3 +1,4 @@
 {
-  "rust-analyzer.linkedProjects": ["Cargo.toml", "difftest/Cargo.toml"]
+  "rust-analyzer.linkedProjects": ["Cargo.toml", "difftest/Cargo.toml"],
+  "rust-analyzer.diagnostics.disabled": ["inactive-code"]
 }
