@@ -147,15 +147,23 @@ No configuration, no keys, no data files: a clean clone plus `cargo test` is the
 
 ## Status
 
-Acceptance is four layers (`docs/acceptance.md`), and their state is the honest summary of what
-"done" means here:
+Done, stated as claims a stranger can check rather than as a green badge:
 
-| Layer          | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1 unit         | done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 2 adversarial  | 30 cases: five in `tests/tamper.rs`, seventeen in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, and the algebraic transforms -- a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round reordering), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
-| 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| 4 numbers      | measured (2026-12-06): proof 0.79x, prover 0.89x, verifier 0.59x -- all three inside their bounds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+- **Unit and adversarial coverage.** Every module has unit tests; the adversarial cases include
+  truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, the algebraic
+  transforms (a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round
+  reordering), public-block tampering, properties over generated instances, and a lying prover
+  that reaches the second sum-check's final comparison.
+- **Agreement with the reference implementation.** The same circuits run against
+  `microsoft/Spartan` at the pinned revision and the verdicts are compared on this machine and
+  toolchain (one comparison upstream's API does not expose).
+- **Coverage-guided fuzzing of the parser.** 864,031 executions in 121 s (2026-12-06): no crash,
+  timeout, or out-of-memory.
+- **The measured numbers** (2026-12-06): proof 0.79x the paper's, prover 0.89x, verifier 0.59x --
+  all three inside their bounds.
+
+`python scripts/check.py --full` reruns all of the above (about 3.5 min); the fast gate takes
+about 25 s.
 
 ## What this does not do
 
