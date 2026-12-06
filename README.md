@@ -1,6 +1,6 @@
 # Spartan V1
 
-A from-the-paper reimplementation of the **SpartanNIZK tier** of Spartan:
+A from-the-paper reimplementation of Spartan's **base protocol** (Theorem 5.1):
 R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Shamir.
 
 > **The proof produced here is NOT zero-knowledge.** The round polynomials and
@@ -10,6 +10,11 @@ R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Sham
 
 Basis: *Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*,
 ePrint 2019/550 / CRYPTO 2020 (Theorem 4.1 + Theorem 5.1 + Theorem A.1).
+
+With Fiat-Shamir this is a **non-interactive argument (a NIARK)**: not a NIZK (the §8
+zero-knowledge transform is not implemented) and not a SNARK (neither is §6's sublinear
+verification -- this verifier is `O(n)`). The paper's label for the variant one transform away
+is SpartanNIZK; what that transform costs is priced in `docs/zk-gap.md`.
 
 ## The one deliberate divergence from the paper
 
