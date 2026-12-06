@@ -1,6 +1,8 @@
 # The README names its tools, and the contributor list does not
 
-Dates: written on 2026-12-07, when the Acknowledgments section was added.
+Dates: written on 2026-12-07, when the Acknowledgments section was added; the contributor-list
+sentence was dropped from it the same day, because future human contributors may join -- the
+tools stay in the README either way.
 
 The README now ends with an Acknowledgments section: the implementation, its notes and its audits
 were drafted with the assistance of the Hermes agent framework (running DeepSeek models), and
