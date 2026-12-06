@@ -78,6 +78,12 @@ public block's two slots. Full tables and the two experiments:
 
 **Why the differences are what they are:**
 
+The comparison above is like for like in one important way: **neither side implements the paper's
+§6 computation commitment**, so both verifiers read the whole instance and both verification
+times are linear -- that is why they are hundreds of milliseconds rather than microseconds, and
+why the tables stop at the paper's SpartanNIZK tier. The sublinear SpartanSNARK tier is what §6
+adds, and it is out of scope here (`docs/scope.md`). The remaining differences:
+
 1. **The commitment layout** (the divergence above). Equal cubes mean this crate commits `m`
    entries where the paper's form commits `m/2`, and the commitment is about three quarters of
    the prover -- so it costs twice as much. That is the 2.3x in row 2; its mirror is row 3,
