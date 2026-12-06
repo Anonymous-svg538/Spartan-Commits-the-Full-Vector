@@ -11,18 +11,100 @@ R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Sham
 Basis: *Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*,
 ePrint 2019/550 / CRYPTO 2020 (Theorem 4.1 + Theorem 5.1 + Theorem A.1).
 
+## The one deliberate divergence from the paper
+
+The paper commits to `w~`, the multilinear extension of the witness alone, under the WLOG
+`|w| = |io| + 1` (Section 5.1), and rebuilds the assignment's extension by the closed form
+
+```
+Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
+```
+
+**This crate commits to all of `Z = (io, 1, w)` as one vector of `m = 2^s` entries** -- the
+public block `(io, 1)` rounded up to a power of two, then `m` the next power of two. Nothing is
+left to rebuild, so the closed form is replaced by a **public-block check**: the verifier
+evaluates the committed vector at a transcript-chosen point whose leading coordinates are zero
+and compares it with its own `(io, 1)`'s extension, through a second evaluation proof.
+
+Why: the paper's layout needs `|w| <= m/2`, so a `2^20` witness forces `m = 2^21` there, and
+every fixture has to invent a public block of size `m/2`; this layout lets `m` follow the
+circuit as written (`|w| = 2^20 - 16` keeps `m = 2^20`). The price: the commitment covers `m`
+entries instead of `m/2`, and the check is sound with probability `k/|F|` (`k = log2(|io| + 1)`)
+instead of unconditionally. The full accounting, and what the WLOG does and does not say about
+each layout: `docs/divergences.md` entry 1.
+
+## Cost: this crate against the paper and against upstream
+
+All numbers below are same-machine, release, single-threaded, `-C target-cpu=native` (CPU model
+in Environment). Each row carries its date and its harness; the provenance rule is
+`docs/acceptance.md`.
+
+**The `2^20` instance** (2026-12-06, `tests/numbers.rs`, median of five):
+
+| | proof | prover | verifier |
+|---|---|---|---|
+| this crate | **38,820 B** (0.79x) | **4,004 ms** `[3,919, 4,029]` (0.89x) | **215 ms** `[215, 221]` (0.59x) |
+| the paper (Figs. 7-8) | 48 KB | 4.5 s | -- |
+
+Against `microsoft/Spartan` at `2^20` on this machine (the difftest run):
+prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
+
+**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-05, `2^18`
+region; median of three for this crate, one run for upstream). Both implementations run the
+same circuit; they differ only in what each pads, and the cubes follow:
+
+| circuit | this crate `m` | upstream `|Z|` | prover, ours / upstream | proof, ours / upstream |
+|---|---|---|---|---|
+| `|io| = 4`, `|w| = 2^18 - 4` | 2^19 (block pad doubles the cube) | 2^19 | 2,041 / 888 ms | 22,268 / 30,528 B |
+| `|io| = 1`, `|w| = 2^18 - 1` | 2^19 | 2^19 | 2,039 / 876 ms | 22,268 / 30,528 B |
+| `|io| = 1`, `|w| = 2^18 - 2` | 2^18 | 2^19 | 1,003 / 880 ms | 21,844 / 30,528 B |
+| `|io| = 1`, `|w| = 2^18 + 1` | 2^19 | 2^20 | 2,045 / 1,597 ms | 22,268 / 31,280 B |
+
+Equal cubes mean this crate's prover is **2.3x** slower (row 2); one entry inside the boundary,
+its cube is half and the prover is only **+14%** (row 3). The two layouts charge their factor
+of two at circuits one entry apart (`2^18 - 1` here, `2^18 + 1` upstream) -- that offset is the
+public block's two slots. Full tables and the two experiments:
+`docs/notes/2026-12-05-what-a-boundary-costs.md`.
+
+**Why the differences are what they are:**
+
+1. **The commitment layout** (the divergence above). Equal cubes mean this crate commits `m`
+   entries where the paper's form commits `m/2`, and the commitment is about three quarters of
+   the prover -- so it costs twice as much. That is the 2.3x in row 2; its mirror is row 3,
+   where the layout halves the cube and only +14% is left.
+2. **The public-block check** costs a second evaluation proof: +1,280 B at `2^20` (~3% of the
+   proof) and little time.
+3. **No §8 zero-knowledge machinery** (blinds, proofs of knowledge) is implemented, so proofs
+   are smaller than upstream's NIZK: 22,268 against 30,528 B at equal cubes (27%). What putting
+   it back would cost is priced in `docs/zk-gap.md`: the paper's §8 transform multiplies its
+   prover by ~8x and its proof by ~3x; measured here, ~6.4x on the prover (about 25 s at `2^20`).
+4. **Two security-relevant choices make up the rest of the gap** (`docs/divergences.md` entries
+   3 and 4): variable-time MSM over precomputed generator tables, and this crate's own 4x64
+   field arithmetic (14.6 ns per multiply against dalek's 66.5). Each entry records the
+   condition under which it must be reverted. They are also why the verifier ends up **faster**
+   than upstream's (222 vs 326 ms), together with evaluation tables built once and shared.
+5. The prover's stages at `2^20` (alongside the 2026-12-03 row): `commit` 2.88 s (74%),
+   sum-check #1 0.48 s (12%), `v_abc` 0.07 s, sum-check #2 0.31 s (8%), the two evaluation
+   arguments 0.16 s. Getting there took the seven 2026-12-03 changes (dalek's multiscalar
+   routine for the commitment, one traversal per sum-check round, shared evaluation tables,
+   `eq~(tau, .)` factored out of `G`, vartime MSM, the refusal check read from round 1's
+   samples, and the field rewrite) -- one page each in `docs/notes/2026-12-03-*.md`.
+
+## The overlap with the reference implementation
+
+This crate was written from the paper, not from the code, and the overlap is measured rather
+than asserted: no comment and no two consecutive lines are common to both, 15 of 3,290
+non-trivial lines coincide (`pub fn len(&self) -> usize`, `use core::ops::...`), and after
+renaming identifiers the longest identical token run is 29 tokens -- about three lines -- in
+two places: the row predicate of Definition 2.2 (`all rows: az[i] * bz[i] == cz[i]`) and the
+`eq`-table doubling loop. Both are the one natural transcription of a definition, which is the
+kind of structural similarity a reimplementation of a published algorithm cannot avoid. The
+reference's `§8` zero-knowledge layer and its merlin transcript are not reproduced here, and
+`docs/divergences.md` records every other deviation.
+
 Reference implementation: [`microsoft/Spartan`](https://github.com/microsoft/Spartan) (MIT).
 `difftest/` runs that crate at the pinned revision `d62b961` side by side with this one, for the
-accept/reject verdicts and for a same-machine timing comparison.
-
-This crate was written from the paper, not from that code, and the overlap is measured rather than
-asserted: no comment and no two consecutive lines are common to both, 15 of 3,290 non-trivial lines
-coincide (`pub fn len(&self) -> usize`, `use core::ops::...`), and after renaming identifiers the
-longest identical token run is 29 tokens -- about three lines -- in two places: the row predicate of
-Definition 2.2 (`all rows: az[i] * bz[i] == cz[i]`) and the `eq`-table doubling loop. Both are the one
-natural transcription of a definition, which is the kind of structural similarity a reimplementation
-of a published algorithm cannot avoid. The reference's `§8` zero-knowledge layer and its merlin
-transcript are not reproduced here, and `docs/divergences.md` records every other deviation.
+accept/reject verdicts and for the same-machine timing comparison.
 
 ## Try it
 
@@ -33,23 +115,13 @@ From the repository root, with a Rust toolchain installed (`rustup`, version pin
 cargo test
 ```
 
-First run also downloads the three direct dependencies (~25 MB, ~10 s), after which
-everything is offline. Expected tail of the output:
-
-```
-running 116 tests ... test result: ok. 116 passed          # unit tests
-running 2 tests   ... test result: ok. 2 passed            # tests/encoding.rs
-running 2 tests   ... test result: ok. 2 passed, 1 ignored # tests/golden.rs
-running 1 test    ... test result: ok. 1 ignored           # tests/numbers.rs
-running 3 tests   ... test result: ok. 3 passed            # tests/roundtrip.rs
-running 5 tests   ... test result: ok. 5 passed            # tests/tamper.rs
-```
-
-Two tests are ignored: the `2^20` measurement (about 25 s in release; in a debug build it runs once at
-`2^12` and says so, because five proofs at `2^20` take about 40 minutes there) and the
-golden-digest regenerator (`-- --ignored regenerate --nocapture` prints the values instead of
-checking them). `tests/golden.rs` takes about 5 s of the default run, because it produces three
-real proofs; that is the price of pinning bytes.
+First run also downloads the three direct dependencies (~25 MB, ~10 s), after which everything
+is offline. All 13 test targets are green -- 178 tests, of which two are ignored: the `2^20`
+measurement (about 25 s in release; in a debug build it runs once at `2^12` and says so,
+because five proofs at `2^20` take about 40 minutes there) and the golden-digest regenerator
+(`-- --ignored regenerate --nocapture` prints the values instead of checking them).
+`tests/golden.rs` takes about 5 s of the default run, because it produces three real proofs;
+that is the price of pinning bytes.
 
 ```bash
 cargo test -- --list --ignored     # what it is, without running it
@@ -65,7 +137,7 @@ No configuration, no keys, no data files: a clean clone plus `cargo test` is the
 | M1 | encoding: Theorem 4.1 | done (2026-11-18) |
 | M2 | sum-check: both invocations of §5.1 | done (2026-11-22) |
 | M3 | toy-commitment closure + five tamper cases | done (2026-11-25) |
-| M4 | Hyrax commitment, wire format, `2^20` numbers | done (2026-12-02; re-measured 2026-12-03): 38,820 B proofs, 209 ms verification, and the prover faster than the paper |
+| M4 | Hyrax commitment, wire format, `2^20` numbers | done (2026-12-02; re-measured 2026-12-06): 38,820 B proofs, 215 ms verification, 4,004 ms prover -- inside every threshold |
 
 Acceptance is four layers (`docs/acceptance.md`), and their state is the honest summary of what
 "done" means here:
@@ -75,20 +147,20 @@ Acceptance is four layers (`docs/acceptance.md`), and their state is the honest 
 | 1 unit | done |
 | 2 adversarial | 30 cases: five in `tests/tamper.rs`, seventeen in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, and the algebraic transforms -- a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round reordering), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
 | 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3) |
-| 4 numbers | measured; proof size meets the 2x bound, prover time does not |
+| 4 numbers | measured (2026-12-06): proof 0.79x, prover 0.89x, verifier 0.59x -- all three inside their bounds |
 
 ## What this does not do
 
 - **No zero knowledge.** v1 is the non-ZK kernel; the three leakage points and their cost are in
   `docs/zk-gap.md`.
-- **No §6 computation commitment**, so verification is linear in the statement (`O(n)`, 210 ms at
+- **No §6 computation commitment**, so verification is linear in the statement (`O(n)`, 215 ms at
   `2^20`), not polylogarithmic. That is the difference between this tier and the paper's full SNARK.
 - **No §7 SPARK** (data-parallel and RAM proofs) and **no §8 zero-knowledge transform**.
 - **No CLI and no instance file format.** The library takes Rust values; the only file reader is in
   `examples/cubic.rs`, deliberately outside the crate.
-- **Not audited by a third party.** The prover is about 5x the paper because its MSM is a constant-time loop
-  (`docs/divergences.md` entry 3); on the paper's slower hardware the gap would be closer to 10x,
-  so the 2x tolerance is a cross-machine comparison, not a like-for-like one.
+- **Not audited by a third party.** The paper's own numbers come from different hardware than this
+  machine, so the 2x tolerance is a cross-machine comparison, not a like-for-like one; the
+  same-machine comparisons against upstream in the Cost section are the like-for-like part.
 
 ## Environment
 
@@ -110,7 +182,7 @@ a connected machine and point `.cargo/config.toml` at it; a mirror
 ```bash
 # Everything that has to hold, fastest failure first: fmt, clippy, doc, tests, and the benches --
 # the benches carry assertions, and `cargo test` never compiles them.
-python scripts/check.py          # about 15 s
+python scripts/check.py          # about 20 s
 
 # The same plus the numbers and the differential layer (about 2.5 min)
 python scripts/check.py --full
@@ -144,32 +216,6 @@ instead of from one seed. On the Windows host the link step fails without LLVM's
 `cargo +nightly fuzz run parse` needs no extra flags. The 2026-12-06 campaign was WSL Ubuntu 22.04
 (nightly, cargo-fuzz 0.13.2, ASAN): 864,031 executions in 121 s, no crash, timeout or OOM.
 
-The measured `2^20` row today, median of five runs: proof 38,820 B (0.79x the paper), prover
-**3,951 ms `[3,924, 3,965]` (0.88x -- faster than the paper)**, verifier **217 ms `[216, 217]` (0.59x)**. The run before read 3,934 and 215 ms; the difference is this machine's run-to-run spread, not a change in the arithmetic. Against the reference
-implementation on this machine: prover 4,162 against 3,258 ms (1.3x), verifier 222 against 326 ms
-(0.7x). Entries 3 and 4 of `docs/divergences.md` record the two security-relevant choices behind those
-numbers (variable-time MSM, and field arithmetic that is this crate's own rather than dalek's
-constant-time one), each with the condition under which it must be reverted.
-`tests/numbers.rs` prints the ratio and asserts only the size, so the gap stays visible without a
-permanently red test.
-
-Where the prover's time goes, so that the 1.2x against upstream is not read as "everything is slow". Measured at
-`2^20` by timing the prover's stages: `commit` 2.88 s (74% -- dalek's group arithmetic, not this
-crate's field), sum-check #1 0.48 s (12%), `v_abc` 0.07 s, sum-check #2 0.31 s (8%), the two
-evaluation arguments 0.16 s. Seven changes on 2026-12-03 produced this: the commitment swapped a per-entry scalar-multiplication loop for dalek's constant-time
-multiscalar routine (23,360 -> 13,009 ms); the sum-check went from `ell + 1` traversals per round to
-one (13,009 -> 11,132 ms); the evaluation tables each piece of work needs are now built once and shared
-instead of per call (11,132 -> 10,699 ms, and the verifier 910 -> 604 ms by building two tables where
-it built six); and `eq~(tau, .)` is now a common factor of `G` rather than a term on each side, which
-removed one table and 27 MB of peak memory (10,699 -> 10,612 ms); and the commitment now runs
-variable-time with precomputed generator tables, 6.20 -> 2.95 s (10,612 -> 7,187 ms). That last one is a
-decision, not an optimisation: `docs/divergences.md` entry 3 records what it gives up; and step 5's
-refusal check no longer walks the cube twice, since `sum G = 0` is the sum of round 1's first two
-samples (0.61 s); and the field arithmetic was replaced outright -- four 64-bit limbs with CIOS
-Montgomery reduction at 14.6 ns a multiply against dalek's 66.5 -- which took the prover to 3,857 ms
-and the verifier to 210 ms with the bytes unchanged (`docs/notes/2026-12-03-the-field-was-the-prover.md`).
-What is left is the commitment, which is already faster than the reference's own.
-
 ## Module -> paper map
 
 Every module carries a `PAPER_REF` constant naming its section and printed page.
@@ -188,15 +234,15 @@ Every module carries a `PAPER_REF` constant naming its section and printed page.
 | `errors` | — |
 | `pcs/{toy,hyrax}` | Definition 2.10 (p. 11), §2.4, [103] Hyrax |
 
-Page numbers are the printed page footers of the local ePrint PDF (41 pages). Two anchors
-worth noting because they are easy to get wrong: Lemma A.1 (and with it the
-`(6 log m + 1)/|F|` bound) is on **p. 40**, and the protocol steps 5-17 are on **p. 20**.
+Page numbers are the printed page footers of the ePrint PDF (41 pages). Two anchors worth noting
+because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
+**p. 40**, and the protocol steps 5-17 are on **p. 20**.
 
 The layout is deliberately smaller than the reference implementation: `sparse_mlpoly` and
-`product_tree` (2,153 lines together) are §7 only and are not mirrored, and `timer`,
-`math`, `random` are covered by std / `rand`. The former `unipoly` is folded into
-`sumcheck`, and `r1csproof` + `nizk` are merged into `protocol` -- with the proof object and its
-byte format split out into `proof`, since neither line of it is protocol logic.
+`product_tree` (2,153 lines together) are §7 only and are not mirrored, and `timer`, `math`,
+`random` are covered by std / `rand`. The former `unipoly` is folded into `sumcheck`, and
+`r1csproof` + `nizk` are merged into `protocol` -- with the proof object and its byte format
+split out into `proof`, since neither line of it is protocol logic.
 
 ## Documentation
 
