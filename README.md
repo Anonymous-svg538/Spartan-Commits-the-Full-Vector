@@ -213,7 +213,7 @@ cargo test --test properties
 cargo test --test numbers -- --ignored --nocapture                                   # 2^12 smoke, one proof
 cargo test --test golden regenerate -- --ignored --nocapture                         # prints the digests
 cargo test --test properties write_fuzz_seed -- --ignored                            # rewrites the fuzz seed
-cargo test speed_against_the_field_it_replaced -- --ignored                          # field micro-benchmark
+cargo test speed_against_the_field_it_replaced -- --ignored --nocapture          # field micro-benchmark
 cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture  # 2^10 smoke, one run
 cargo test --manifest-path difftest/Cargo.toml --test diff -- --ignored --nocapture      # 2^15, about 37 s
 
