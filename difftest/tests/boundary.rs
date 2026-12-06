@@ -3,19 +3,21 @@
 //! The two implementations pad different things:
 //!
 //! - **this crate** pads the public block: `(io, 1)` is rounded up to a power of two (`Shape::for_circuit`),
-//!   and `m = next_pow2(2^l + v)` follows. The witness never has to be a power of two long.
+//!   and `m = next_pow2(2^l + |w|)` follows. The witness never has to be a power of two long.
 //! - **upstream** pads the witness: `R1CSShape::new` asserts `num_vars` is a power of two, and its `z` then
-//!   pads the `(1, io)` half with zeros up to `|w|`, so `|Z| = 2 * next_pow2(v)`.
+//!   pads the `(1, io)` half with zeros up to `|w|`, so `|Z| = 2 * next_pow2(|w|)`.
 //!
 //! A circuit can therefore sit on the boundary of one layout and not the other, in both directions. Two
-//! experiments, each a before/after pair, each circuit measured in both implementations:
+//! experiments, each a before/after pair, each circuit measured in both implementations. `|io|` is the number
+//! of public entries and `|w|` the number of private variables -- the paper's own counts, which is what each
+//! layout pads:
 //!
-//! **1. the public block crosses its boundary** (`v` fixed, `k` grows by one): `2^l = next_pow2(k + 1)`
-//! jumps from 4 to 8, `2^l + v` crosses `2^18`, and only this crate notices.
+//! **1. the public block crosses its boundary** (`|w|` fixed, `|io|` grows by one): `2^l = next_pow2(|io| + 1)`
+//! jumps from 4 to 8, `2^l + |w|` crosses `2^18`, and only this crate notices.
 //!
-//! **2. the witness crosses its boundary** (`k` fixed, `v` grows by one): this crate doubles at
-//! `v = 2^18 - 1` because the public block already spent slots, while upstream -- which has already rounded
-//! `v` up to `2^18` -- does not; one entry later the roles reverse.
+//! **2. the witness crosses its boundary** (`|io|` fixed, `|w|` grows by one): this crate doubles at
+//! `|w| = 2^18 - 1` because the public block already spent slots, while upstream -- which has already rounded
+//! `|w|` up to `2^18` -- does not; one entry later the roles reverse.
 //!
 //! The fixtures differ -- this crate's `z[r] * 1 = z[r]` against upstream's synthetic generator -- so the
 //! numbers compare implementations at a scale, not one circuit. Same caveat as `same_machine_timing_at_2_20`.
@@ -74,9 +76,9 @@ fn median(mut xs: Vec<u128>) -> u128 {
     xs[xs.len() / 2]
 }
 
-/// This crate on a circuit with `k` public entries and `v` private variables.
-fn ours(k: usize, v: usize, runs: usize) -> (usize, usize, u128, u128, usize) {
-    let (inst, w) = dense(k, v);
+/// This crate on a circuit with `num_io` public entries and `w_len` private variables.
+fn ours(num_io: usize, w_len: usize, runs: usize) -> (usize, usize, u128, u128, usize) {
+    let (inst, w) = dense(num_io, w_len);
     let pp = encode(&inst);
     let (mut tp, mut tv) = (vec![], vec![]);
     let mut bytes = 0;
@@ -98,12 +100,12 @@ fn ours(k: usize, v: usize, runs: usize) -> (usize, usize, u128, u128, usize) {
     )
 }
 
-/// Upstream on the same circuit. It cannot take `v` directly: `num_vars` must already be a power of two,
+/// Upstream on the same circuit. It cannot take `w_len` directly: `num_vars` must already be a power of two,
 /// which is exactly its witness padding.
-fn upstream(v: usize, k: usize) -> (usize, usize, u128, u128, usize) {
-    let n = v.next_power_of_two();
-    let (inst, vars, inputs) = RefInstance::produce_synthetic_r1cs(n, n, k);
-    let gens = NIZKGens::new(n, n, k);
+fn upstream(w_len: usize, num_io: usize) -> (usize, usize, u128, u128, usize) {
+    let n = w_len.next_power_of_two();
+    let (inst, vars, inputs) = RefInstance::produce_synthetic_r1cs(n, n, num_io);
+    let gens = NIZKGens::new(n, n, num_io);
     let t = Instant::now();
     let mut tr = Transcript::new(b"difftest/boundary");
     let p = NIZK::prove(&inst, vars, &inputs, &gens, &mut tr);
@@ -122,9 +124,9 @@ fn upstream(v: usize, k: usize) -> (usize, usize, u128, u128, usize) {
     )
 }
 
-fn row(label: &str, k: usize, v: usize, runs: usize) {
-    let (io, m, p_ms, v_ms, bytes) = ours(k, v, runs);
-    let (w_pad, z, up_ms, up_v_ms, up_bytes) = upstream(v, k);
+fn row(label: &str, num_io: usize, w_len: usize, runs: usize) {
+    let (io, m, p_ms, v_ms, bytes) = ours(num_io, w_len, runs);
+    let (w_pad, z, up_ms, up_v_ms, up_bytes) = upstream(w_len, num_io);
     println!(
         "{label:<14} ours io={io:<3} m={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
          upstream |w|={w_pad:<8} |Z|={z:<8} {up_ms:>5}ms {up_v_ms:>4}ms {up_bytes:>6}B"
@@ -144,14 +146,14 @@ fn the_two_boundaries() {
         println!("smoke run: debug build, cubes of 2^{s} and one run instead of 2^18 and three.");
     }
 
-    println!("\n-- 1. the public block crosses its boundary: v = 2^{s} - 4, k grows by one --");
-    for k in [2usize, 3, 4] {
-        row(&format!("k={k}"), k, base - 4, runs);
+    println!("\n-- 1. the public block crosses its boundary: |w| = 2^{s} - 4, |io| grows by one --");
+    for io in [2usize, 3, 4] {
+        row(&format!("|io|={io}"), io, base - 4, runs);
     }
 
-    println!("\n-- 2. the witness crosses its boundary: k = 1, v grows by one --");
+    println!("\n-- 2. the witness crosses its boundary: |io| = 1, |w| grows by one --");
     for v in [base - 2, base - 1, base, base + 1] {
         let d = v as i64 - base as i64;
-        row(&format!("v=2^{s}{d:+}"), 1, v, runs);
+        row(&format!("|w|=2^{s}{d:+}"), 1, v, runs);
     }
 }
