@@ -151,7 +151,7 @@ fn row(label: &str, num_io: usize, w_len: usize, runs: usize) {
 }
 
 #[test]
-#[ignore = "debug: `cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture` (2^10 smoke, one run, labeled); release numbers: the same with --release (2^18, about 65 s)"]
+#[ignore = "debug: `cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture` (2^10 smoke, one run, labeled); 2^18 numbers: `cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture` (about 65 s)"]
 fn the_two_boundaries() {
     // A debug build measures 2^10 and says so; it must not refuse, because an editor's "run this test"
     // passes `--include-ignored` without `--release` (`docs/acceptance.md`).
