@@ -287,6 +287,13 @@ The main crate depends on exactly three crates, all on the allowed list: `curve2
 any crate that already implements sum-check or an R1CS proof system. The reference implementation
 used for differential testing lives in the separate `difftest/` crate (pinned to `d62b961`).
 
+## Acknowledgments
+
+The implementation, its notes and its audits were drafted with the assistance of the Hermes
+agent framework (running DeepSeek models); every design decision and published number was
+verified by the author. The contributor list carries one name for the same reason: the commits
+are the author's.
+
 ## License
 
 MIT. See `LICENSE`.
