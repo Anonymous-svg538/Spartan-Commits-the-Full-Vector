@@ -58,12 +58,12 @@ prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 region; median of three for this crate, one run for upstream). Both implementations run the
 same circuit; they differ only in what each pads, and the cubes follow:
 
-| circuit | this crate `m` | upstream `|Z|` | prover, ours / upstream | proof, ours / upstream |
-|---|---|---|---|---|
-| `|io| = 4`, `|w| = 2^18 - 4` | 2^19 (block pad doubles the cube) | 2^19 | 2,041 / 888 ms | 22,268 / 30,528 B |
-| `|io| = 1`, `|w| = 2^18 - 1` | 2^19 | 2^19 | 2,039 / 876 ms | 22,268 / 30,528 B |
-| `|io| = 1`, `|w| = 2^18 - 2` | 2^18 | 2^19 | 1,003 / 880 ms | 21,844 / 30,528 B |
-| `|io| = 1`, `|w| = 2^18 + 1` | 2^19 | 2^20 | 2,045 / 1,597 ms | 22,268 / 31,280 B |
+| circuit | this crate `m` | upstream ` | Z   | `           | prover, ours / upstream           | proof, ours / upstream |                  |                   |
+| ------- | -------------- | ---------- | --- | ----------- | --------------------------------- | ---------------------- | ---------------- | ----------------- |
+| `       | io             | = 4`, `    | w   | = 2^18 - 4` | 2^19 (block pad doubles the cube) | 2^19                   | 2,041 / 888 ms   | 22,268 / 30,528 B |
+| `       | io             | = 1`, `    | w   | = 2^18 - 1` | 2^19                              | 2^19                   | 2,039 / 876 ms   | 22,268 / 30,528 B |
+| `       | io             | = 1`, `    | w   | = 2^18 - 2` | 2^18                              | 2^19                   | 1,003 / 880 ms   | 21,844 / 30,528 B |
+| `       | io             | = 1`, `    | w   | = 2^18 + 1` | 2^19                              | 2^20                   | 2,045 / 1,597 ms | 22,268 / 31,280 B |
 
 Equal cubes mean this crate's prover is **2.3x** slower (row 2); one entry inside the boundary,
 its cube is half and the prover is only **+14%** (row 3). The two layouts charge their factor
@@ -173,7 +173,8 @@ Acceptance is four layers (`docs/acceptance.md`), and their state is the honest 
   (pinned, not floating `stable`, so benchmark numbers stay comparable across sessions)
 - Benchmarks must run single-threaded (the crate spawns no threads and has no multicore feature)
 - `.cargo/config.toml` sets `-C target-cpu=native`, matching the reference implementation;
-  record the CPU model next to any published number (this machine: AMD Ryzen 7 9700X)
+  record the CPU model next to any published number (this machine: AMD Ryzen 7 9700X).
+  All dates are the machine's local time, UTC+8.
 
 ## Running
 

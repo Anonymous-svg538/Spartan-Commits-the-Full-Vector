@@ -140,7 +140,7 @@ cargo test --release --test numbers -- --ignored --nocapture
 Environment of the row above, per the rule below: rustc 1.98.0 (`rust-toolchain.toml`),
 AMD Ryzen 7 9700X (Zen 5, 8C/16T, 3.8 GHz base, 32 MB L3), Windows/x86_64, single-threaded,
 `-C target-cpu=native` from `.cargo/config.toml`. The test prints those items itself except the
-toolchain, which comes from `rust-toolchain.toml`.
+toolchain, which comes from `rust-toolchain.toml`. All dates are the machine's local time, UTC+8.
 
 The table's ratios are against the **paper's published figures**, which came from a 15 W i7-1065G7
 (Ice Lake, 4C/8T, 1.3 GHz base) -- so they are cross-machine, and they flatter this crate. The pinned

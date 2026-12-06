@@ -159,4 +159,5 @@ it explains.
 | `2026-12-06-the-transcript-did-not-name-the-circuit.md` | The transcript bound the shape and `io` but not the matrices; the digest that closed it, and why every golden moved |
 
 Notes that end with an "open question" section are decisions still pending; `README.md` in the
-repository root lists what each acceptance layer currently covers.
+repository root lists what each acceptance layer currently covers. All dates in the notes are
+the machine's local time, UTC+8.
