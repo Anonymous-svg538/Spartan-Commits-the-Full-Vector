@@ -6,7 +6,7 @@ question was where the reference implementation gets its speed, and the answer i
 ## Method
 
 Upstream ships a `profile` feature (`src/timer.rs` is compiled to print when it is on), so its numbers come from
-its own instrumentation rather than from a patch of mine. A throwaway crate in `D:/Hermes/cache/scratch/upprof`
+its own instrumentation rather than from a patch of mine. A throwaway crate in a scratch directory
 depends on `spartan` with `features = ["profile"]`, builds `produce_synthetic_r1cs(2^20, 2^20, 10)`, and proves.
 Positional stage timings on our side came from temporary `Instant` markers inside `prove_on`, reverted after the run.
 
