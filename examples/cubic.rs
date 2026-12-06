@@ -8,12 +8,14 @@
 //! cargo run --release --example cubic
 //! ```
 //!
-//! or feed your own, as two text files:
+//! or dump the built-in to two text files and prove from those:
 //!
 //! ```text
+//! cargo run --release --example cubic -- write instance.txt witness.txt
 //! cargo run --release --example cubic -- instance.txt witness.txt
 //! ```
 //!
+//! The `write` form produces exactly the format the read form parses, so the pair round-trips.
 //! The instance file is decimal integers, whitespace separated:
 //!
 //! ```text
@@ -43,8 +45,12 @@ fn main() {
     let (inst, w) = match args.as_slice() {
         [] => builtin(),
         [i, w] => read_pair(i, w),
+        [wrt, i, w] if wrt == "write" => {
+            write_pair(i, w);
+            return;
+        }
         _ => {
-            eprintln!("usage: cubic [instance.txt witness.txt]");
+            eprintln!("usage: cubic [write instance.txt witness.txt | instance.txt witness.txt]");
             exit(2);
         }
     };
@@ -71,17 +77,70 @@ fn main() {
     println!("verify: {verdict:?}");
 }
 
+/// `m`, `num_io`, the three matrices as `(row, col, value)` triplets, the public values, the witness.
+type Circuit = (
+    usize,
+    usize,
+    [Vec<(usize, usize, u64)>; 3],
+    Vec<u64>,
+    Vec<u64>,
+);
+
 /// `z = (42, 1, 2, 3, 6, 4, 24, 5)`: the public output is 42, and the two rows read `2*3 = 6` and
-/// `6*4 = 24`.
+/// `6*4 = 24`. The raw counts below are the one source for both `builtin` and `write_pair`, so the
+/// files a `write` produces always parse back to the built-in circuit.
+fn raw() -> Circuit {
+    (
+        8, // m
+        1, // num_io
+        [
+            vec![(0, 2, 1), (1, 4, 1)], // A
+            vec![(0, 3, 1), (1, 5, 1)], // B
+            vec![(0, 4, 1), (1, 6, 1)], // C
+        ],
+        vec![42],
+        vec![2, 3, 6, 4, 24, 5],
+    )
+}
+
 fn builtin() -> (Instance, Vec<F>) {
-    let shape = Shape::for_circuit(1, 6, 2);
-    let one = F::from_u64(1);
-    let a = TripletMat::new(8, &[(0, 2, one), (1, 4, one)]);
-    let b = TripletMat::new(8, &[(0, 3, one), (1, 5, one)]);
-    let c = TripletMat::new(8, &[(0, 4, one), (1, 6, one)]);
-    let inst = Instance::new(shape, a, b, c, vec![F::from_u64(42)]);
-    let w = [2u64, 3, 6, 4, 24, 5].map(F::from_u64).to_vec();
+    let (m, num_io, mats, io, w) = raw();
+    let nnz = mats[0].len();
+    let [a, b, c] = mats.map(|entries| {
+        let v: Vec<(usize, usize, F)> = entries
+            .iter()
+            .map(|&(row, col, val)| (row, col, F::from_u64(val)))
+            .collect();
+        TripletMat::new(m, &v)
+    });
+    let shape = Shape::for_circuit(num_io, m - num_io - 1, nnz);
+    let inst = Instance::new(shape, a, b, c, io.iter().map(|&v| F::from_u64(v)).collect());
+    let w = w.iter().map(|&v| F::from_u64(v)).collect();
     (inst, w)
+}
+
+fn write_pair(instance_path: &str, witness_path: &str) {
+    let (m, num_io, mats, io, wit) = raw();
+    let mut text = format!(
+        "{m} {num_io} {} {} {}\n",
+        mats[0].len(),
+        mats[1].len(),
+        mats[2].len()
+    );
+    for mat in &mats {
+        for &(row, col, val) in mat {
+            text.push_str(&format!("{row} {col} {val}\n"));
+        }
+    }
+    std::fs::write(instance_path, text).unwrap_or_else(|e| die(&format!("{instance_path}: {e}")));
+    let witness: String = io
+        .iter()
+        .chain(wit.iter())
+        .map(|v| format!("{v} "))
+        .collect();
+    std::fs::write(witness_path, format!("{}\n", witness.trim_end()))
+        .unwrap_or_else(|e| die(&format!("{witness_path}: {e}")));
+    println!("wrote {instance_path} and {witness_path} (built-in circuit)");
 }
 
 fn read_pair(instance_path: &str, witness_path: &str) -> (Instance, Vec<F>) {

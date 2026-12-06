@@ -203,8 +203,9 @@ python scripts/check.py          # about 25 s
 # The same plus the numbers and the differential layer (about 3.5 min)
 python scripts/check.py --full
 
-# A runnable demo: the paper's cubic circuit, built in or read from two text files
+# A runnable demo: the paper's cubic circuit, built in or dumped to and read from two text files
 cargo run --release --example cubic
+cargo run --release --example cubic -- write instance.txt witness.txt
 cargo run --release --example cubic -- instance.txt witness.txt
 
 # What --full runs, one at a time, if you want them separately
