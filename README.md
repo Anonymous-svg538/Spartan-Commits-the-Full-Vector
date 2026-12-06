@@ -150,12 +150,12 @@ No configuration, no keys, no data files: a clean clone plus `cargo test` is the
 Acceptance is four layers (`docs/acceptance.md`), and their state is the honest summary of what
 "done" means here:
 
-| Layer | State |
-|---|---|
-| 1 unit | done |
-| 2 adversarial | 30 cases: five in `tests/tamper.rs`, seventeen in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, and the algebraic transforms -- a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round reordering), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
-| 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3) |
-| 4 numbers | measured (2026-12-06): proof 0.79x, prover 0.89x, verifier 0.59x -- all three inside their bounds |
+| Layer          | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 unit         | done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2 adversarial  | 30 cases: five in `tests/tamper.rs`, seventeen in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, and the algebraic transforms -- a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round reordering), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
+| 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 4 numbers      | measured (2026-12-06): proof 0.79x, prover 0.89x, verifier 0.59x -- all three inside their bounds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## What this does not do
 
@@ -191,9 +191,9 @@ a connected machine and point `.cargo/config.toml` at it; a mirror
 ```bash
 # Everything that has to hold, fastest failure first: fmt, clippy, doc, tests, and the benches --
 # the benches carry assertions, and `cargo test` never compiles them.
-python scripts/check.py          # about 20 s
+python scripts/check.py          # about 25 s
 
-# The same plus the numbers and the differential layer (about 2.5 min)
+# The same plus the numbers and the differential layer (about 3.5 min)
 python scripts/check.py --full
 
 # A runnable demo: the paper's cubic circuit, built in or read from two text files
