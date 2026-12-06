@@ -148,6 +148,13 @@ impl Shape {
 /// The protocol only streams the non-zeros, so this layout suffices everywhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TripletMat {
+    /// The dimension this matrix was built for: `rows` and `cols` hold indices below `m`.
+    ///
+    /// Stored so `Instance::new` can compare it against `shape.num_vars`. Without it, a matrix
+    /// built for a different `m` passes its own index checks (indices are checked against the `m`
+    /// it was *built* with) and only surfaces later -- as an out-of-bounds read in `mac_vec`, or
+    /// as a row count that disagrees with the cube the protocol runs over.
+    m: usize,
     rows: Vec<usize>,
     cols: Vec<usize>,
     vals: Vec<F>,
@@ -158,7 +165,10 @@ impl TripletMat {
     /// storage holds non-zeros only, so a zero entry is a bug in whoever produced the matrix,
     /// not something to keep or to drop quietly.
     pub fn new(m: usize, entries: &[(usize, usize, F)]) -> TripletMat {
-        let mut mt = TripletMat::default();
+        let mut mt = TripletMat {
+            m,
+            ..TripletMat::default()
+        };
         for &(i, j, v) in entries {
             assert!(i < m && j < m, "index out of range: ({i}, {j}) for m = {m}");
             assert!(
@@ -170,6 +180,11 @@ impl TripletMat {
             mt.vals.push(v);
         }
         mt
+    }
+
+    /// The dimension this matrix was built for.
+    pub fn m(&self) -> usize {
+        self.m
     }
 
     /// Number of stored non-zeros.
@@ -287,7 +302,8 @@ pub struct Instance {
 }
 
 impl Instance {
-    /// Builds an instance, rejecting an inconsistent shape, a wrong io length, or too many non-zeros.
+    /// Builds an instance, rejecting an inconsistent shape, a wrong io length, too many non-zeros,
+    /// or a matrix whose dimension is not the shape's.
     pub fn new(shape: Shape, a: TripletMat, b: TripletMat, c: TripletMat, io: Vec<F>) -> Instance {
         assert!(shape.is_consistent(), "inconsistent shape: {shape:?}");
         assert_eq!(io.len(), shape.num_io, "io length mismatch");
@@ -295,6 +311,12 @@ impl Instance {
         // aligned. `public_block_bits` carries the reasoning and the assertion.
         shape.public_block_bits();
         for (name, mt) in [("A", &a), ("B", &b), ("C", &c)] {
+            assert!(
+                mt.m() == shape.num_vars,
+                "matrix {name} is {m} x {m}, but the shape declares {vars} variables -- a matrix built for a different m can index rows and columns the verifier would read out of bounds",
+                m = mt.m(),
+                vars = shape.num_vars
+            );
             assert!(
                 mt.len() <= shape.num_nonzeros,
                 "matrix {name} has {} non-zeros, above the bound {}",
@@ -507,5 +529,41 @@ mod tests {
     fn new_rejects_index_equal_to_m() {
         // Indices are 0-based, so m itself is the first invalid one.
         let _ = TripletMat::new(8, &[(8, 0, F::from_u64(1))]);
+    }
+
+    #[test]
+    #[should_panic(expected = "shape declares")]
+    fn new_refuses_a_matrix_built_for_a_smaller_dimension() {
+        // The matrix's own index checks passed -- every entry is below its own m -- but the
+        // shape declares a bigger cube. The instance must refuse the pair, or the protocol
+        // would run over rows the matrix does not have.
+        let one = F::from_u64(1);
+        let shape = Shape {
+            num_vars: 8,
+            num_io: 1,
+            num_nonzeros: 8,
+        };
+        let a = TripletMat::new(4, &[(0, 1, one)]);
+        let b = TripletMat::new(8, &[]);
+        let c = TripletMat::new(8, &[]);
+        let _ = Instance::new(shape, a, b, c, vec![one]);
+    }
+
+    #[test]
+    #[should_panic(expected = "shape declares")]
+    fn new_refuses_a_matrix_built_for_a_larger_dimension() {
+        // The dangerous direction: an entry indexable only if m really were 8. With the shape's
+        // four variables, `mac_vec` would read z[5] out of bounds -- the constructor must refuse
+        // before any evaluation gets the chance.
+        let one = F::from_u64(1);
+        let shape = Shape {
+            num_vars: 4,
+            num_io: 1,
+            num_nonzeros: 1,
+        };
+        let a = TripletMat::new(8, &[(0, 5, one)]);
+        let b = TripletMat::new(4, &[]);
+        let c = TripletMat::new(4, &[]);
+        let _ = Instance::new(shape, a, b, c, vec![one]);
     }
 }

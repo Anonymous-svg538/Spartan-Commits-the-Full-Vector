@@ -73,7 +73,7 @@ Acceptance is four layers (`docs/acceptance.md`), and their state is the honest 
 | Layer | State |
 |---|---|
 | 1 unit | done |
-| 2 adversarial | 25 cases: five in `tests/tamper.rs`, twelve in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
+| 2 adversarial | 30 cases: five in `tests/tamper.rs`, seventeen in `tests/redteam.rs` (truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, and the algebraic transforms -- a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round reordering), two in `tests/statement_binding.rs` (a proof does not transfer to a circuit that differs in one entry; a reordered matrix is still the same circuit), three public-block cases, three properties over generated instances, and a lying prover that reaches sum-check #2's final comparison; report in `audits/2026-12-05-red-team.md`; coverage-guided fuzz target in `fuzz/` (needs nightly + ASAN, see Running) |
 | 3 differential | done against the pinned upstream, except the term-by-term data comparison, which upstream's API does not expose (`docs/acceptance.md` layer 3) |
 | 4 numbers | measured; proof size meets the 2x bound, prover time does not |
 
@@ -141,7 +141,7 @@ the verdict agrees with provenance (only that one byte string may be accepted). 
 `cargo +nightly fuzz run parse` needs no extra flags.
 
 The measured `2^20` row today, median of five runs: proof 38,820 B (0.79x the paper), prover
-**3,934 ms `[3,843, 3,996]` (0.87x -- faster than the paper)**, verifier **215 ms `[212, 224]` (0.59x)**. The run before read 3,848 and 209 ms; the difference is this machine's run-to-run spread, not a change in the arithmetic. Against the reference
+**3,951 ms `[3,924, 3,965]` (0.88x -- faster than the paper)**, verifier **217 ms `[216, 217]` (0.59x)**. The run before read 3,934 and 215 ms; the difference is this machine's run-to-run spread, not a change in the arithmetic. Against the reference
 implementation on this machine: prover 4,162 against 3,258 ms (1.3x), verifier 222 against 326 ms
 (0.7x). Entries 3 and 4 of `docs/divergences.md` record the two security-relevant choices behind those
 numbers (variable-time MSM, and field arithmetic that is this crate's own rather than dalek's

@@ -252,6 +252,24 @@ MUTATIONS = [
         "if false && m_at_ry != expected {",
         "verify: skips sum-check #2's final comparison",
     ),
+    # The dimension comparison in `Instance::new`: killed by the two should-panic unit tests in
+    # `src/r1cs.rs` (`new_refuses_a_matrix_built_for_a_smaller/larger_dimension`).
+    (
+        "src/r1cs.rs",
+        "mt.m() == shape.num_vars",
+        "mt.m() == mt.m()",
+        "Instance::new: accepts a matrix built for a different dimension",
+    ),
+    # The DoS guard for an impossible round count: a saturating fallback would let the 4-byte
+    # header through to the truncation check, which rejects it too -- so this mutant survives
+    # under a bare `is_err()` and dies only on the pinned-reason assertion in
+    # `tests/redteam.rs::a_round_count_larger_than_the_buffer_is_an_error`.
+    (
+        "src/proof.rs",
+        '1usize.checked_shl(s as u32).ok_or(SpartanError::malformed(\n            "round count too large: 2^s does not fit this platform\'s usize",\n        ))?',
+        "1usize.checked_shl(s as u32).unwrap_or(1 << 10)",
+        "parse: saturates an impossible round count instead of refusing",
+    ),
 ]
 
 
