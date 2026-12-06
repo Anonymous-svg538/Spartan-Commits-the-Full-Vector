@@ -63,7 +63,7 @@ const PAPER_PROOF_BYTES: usize = 48 * 1024;
 const TOLERANCE: u128 = 2;
 
 #[test]
-#[ignore = "about 25 s in release; a debug build runs a 2^12 smoke run instead -- `cargo test --release --test numbers -- --ignored --nocapture`"]
+#[ignore = "debug: `cargo test --test numbers -- --ignored --nocapture` (one 2^12 smoke proof, labeled); release numbers: `cargo test --release --test numbers -- --ignored --nocapture` (about 25 s)"]
 fn the_2_20_numbers() {
     let release = !cfg!(debug_assertions);
     let (m, runs) = if release { (M, RUNS) } else { (M_DEBUG, 1) };

@@ -420,7 +420,7 @@ fn timed<T>(f: impl FnOnce() -> T) -> (T, f64) {
 }
 
 #[test]
-#[ignore = "two proofs from each side: about 19 s and 850 MB at 2^20 in release, about 37 s at 2^15 in debug. Run with --release -- --ignored --nocapture"]
+#[ignore = "debug: `cargo test --manifest-path difftest/Cargo.toml --test diff -- --ignored --nocapture` (2^15, about 37 s); release: the same with --release (2^20, about 19 s and 850 MB)"]
 fn same_machine_timing_at_2_20() {
     // The layer-4 table in `docs/acceptance.md` compares this crate's times against the paper's, which
     // were measured on an Intel i7-1065G7 (Ice Lake, 4 cores / 8 threads, 1.3 GHz base, 3.9 GHz turbo,

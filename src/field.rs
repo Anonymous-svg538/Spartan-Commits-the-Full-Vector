@@ -633,7 +633,7 @@ mod tests {
     /// Both sides' final values are asserted equal, so this compares arithmetic and not two different
     /// computations.
     #[test]
-    #[ignore = "timing, not correctness"]
+    #[ignore = "timing, not correctness; debug: `cargo test speed_against_the_field_it_replaced -- --ignored`; quotable numbers need --release"]
     fn speed_against_the_field_it_replaced() {
         use crate::field_legacy::F as Old;
         use std::time::Instant;

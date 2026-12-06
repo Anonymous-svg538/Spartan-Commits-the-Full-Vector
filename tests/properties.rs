@@ -75,7 +75,7 @@ proptest! {
 /// Writes a seed input for `cargo fuzz run parse`. Ignored on purpose: it exists so the corpus can
 /// be regenerated after a wire-format change, not to run with the suite.
 #[test]
-#[ignore = "writes fuzz/corpus/parse/honest-2^3; run after a wire-format change"]
+#[ignore = "writes fuzz/corpus/parse/honest-2^3; run after a wire-format change: `cargo test --test properties write_fuzz_seed -- --ignored`"]
 fn write_fuzz_seed() {
     let (_, _, bytes) = honest(3, 2);
     let dir = std::path::Path::new("fuzz/corpus/parse");

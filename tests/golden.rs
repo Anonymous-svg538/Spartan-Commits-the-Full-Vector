@@ -205,7 +205,7 @@ fn field_outputs_are_pinned() {
 /// Prints the current values in the form the constants take. Run it, read the output, replace the
 /// constants, and say in the commit why they moved.
 #[test]
-#[ignore = "prints the digests instead of checking them; run with --nocapture"]
+#[ignore = "prints the digests instead of checking them; debug: `cargo test --test golden regenerate -- --ignored --nocapture` (the bytes are build-independent)"]
 fn regenerate() {
     for (scale, _, _) in PROOFS {
         let (inst, w) = chain_instance(2, 1usize << scale);
