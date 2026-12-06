@@ -152,6 +152,7 @@ it explains.
 | `2026-12-04-the-value-the-verifier-can-compute.md` | Round messages drop `g(1)`: proof 40,100 -> 38,820 B, detection moves to the final claim, and the refusal check becomes the rows |
 | `2026-12-04-what-a-padded-entry-costs.md` | a zero in the commitment costs 8% of a real entry (vartime MSM); crossing 2^20 to 2^21 costs 2.7x the prover |
 | `2026-12-04-what-zero-knowledge-would-cost.md` | The reference's field is also 4x64 Montgomery (correction to entry 4); §8 costs 8x the prover and 3x the proof in the paper, 6.4x measured here |
+| `2026-12-05-the-measurement-test-that-survives-the-editors-button.md` | The second panic-guard (boundary.rs) turns the smoke-run pattern into an acceptance.md rule: shrink and label, never refuse |
 | `2026-12-05-what-a-boundary-costs.md` | the two padding asymmetries measured side by side: one public entry doubles this crate's cube and leaves upstream untouched; the witness boundary sits one entry apart (we double at 2^18-1, upstream at 2^18+1) |
 | `2026-12-06-the-attacks-the-suite-never-named.md` | The three missing attack classes: algebraic transforms (malleability), the F5 round reorder now pinned by a test, and the instance-dimension guard (F8) -- what moved and what did not |
 | `2026-12-06-the-transcript-did-not-name-the-circuit.md` | The transcript bound the shape and `io` but not the matrices; the digest that closed it, and why every golden moved |
