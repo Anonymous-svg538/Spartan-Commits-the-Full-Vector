@@ -209,6 +209,14 @@ cargo test --manifest-path difftest/Cargo.toml --release       # the differentia
 # Property tests: a random instance must verify, a flipped bit must not, the parser must be total
 cargo test --test properties
 
+# Every #[ignore] test in its cheapest (debug/smoke) form; the release forms live in the ignore strings
+cargo test --test numbers -- --ignored --nocapture                                   # 2^12 smoke, one proof
+cargo test --test golden regenerate -- --ignored --nocapture                         # prints the digests
+cargo test --test properties write_fuzz_seed -- --ignored                            # rewrites the fuzz seed
+cargo test speed_against_the_field_it_replaced -- --ignored                          # field micro-benchmark
+cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture  # 2^10 smoke, one run
+cargo test --manifest-path difftest/Cargo.toml --test diff -- --ignored --nocapture      # 2^15, about 37 s
+
 # Coverage-guided fuzzing of the parser (from fuzz/, nightly; also needs the address-sanitizer runtime)
 cargo +nightly fuzz run parse -- -dict=parse.dict -max_total_time=300
 ```
@@ -229,19 +237,19 @@ instead of from one seed. On the Windows host the link step fails without LLVM's
 
 Every module carries a `PAPER_REF` constant naming its section and printed page.
 
-| Module | Paper location |
-|---|---|
-| `field` | §2.1 (p. 8); library choice in §9 (p. 32) |
-| `group` | §2.2, §2.4 (pp. 9-12) |
-| `transcript` | §5.2 closing paragraph (p. 22), §8 (p. 31) |
-| `sumcheck` (incl. the round polynomials) | §3 (pp. 12-15), Figure 3 (p. 13), §5.1 steps 5 and 11 (p. 20) |
-| `mle` | §2.3 (p. 10), §7.2.3 optimisation 4 (p. 30) |
-| `r1cs` | Definition 2.1 (p. 8), §5.1 step 16 (p. 20) |
-| `encoding` | Theorem 4.1 (p. 16), §4, Lemma 5.1 (p. 19) |
-| `protocol` | §5.1 (pp. 18-21), §5.2 (p. 22), §8 (p. 31) |
-| `proof` | §5.1 (pp. 20-21), §5.2 (p. 22) -- the object and its byte format |
-| `errors` | — |
-| `pcs/{toy,hyrax}` | Definition 2.10 (p. 11), §2.4, [103] Hyrax |
+| Module                                   | Paper location                                                   |     |
+| ---------------------------------------- | ---------------------------------------------------------------- | --- |
+| `field`                                  | §2.1 (p. 8); library choice in §9 (p. 32)                        |     |
+| `group`                                  | §2.2, §2.4 (pp. 9-12)                                            |     |
+| `transcript`                             | §5.2 closing paragraph (p. 22), §8 (p. 31)                       |     |
+| `sumcheck` (incl. the round polynomials) | §3 (pp. 12-15), Figure 3 (p. 13), §5.1 steps 5 and 11 (p. 20)    |     |
+| `mle`                                    | §2.3 (p. 10), §7.2.3 optimisation 4 (p. 30)                      |     |
+| `r1cs`                                   | Definition 2.1 (p. 8), §5.1 step 16 (p. 20)                      |     |
+| `encoding`                               | Theorem 4.1 (p. 16), §4, Lemma 5.1 (p. 19)                       |     |
+| `protocol`                               | §5.1 (pp. 18-21), §5.2 (p. 22), §8 (p. 31)                       |     |
+| `proof`                                  | §5.1 (pp. 20-21), §5.2 (p. 22) -- the object and its byte format |     |
+| `errors`                                 | —                                                                |     |
+| `pcs/{toy,hyrax}`                        | Definition 2.10 (p. 11), §2.4, [103] Hyrax                       |     |
 
 Page numbers are the printed page footers of the ePrint PDF (41 pages). Two anchors worth noting
 because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
