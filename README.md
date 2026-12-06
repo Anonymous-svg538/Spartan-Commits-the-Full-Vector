@@ -136,9 +136,13 @@ The fuzz target lives in `fuzz/` and is excluded from the workspace, so it never
 suite. `fuzz/corpus/parse/honest-2^3` is a seed produced by
 `cargo test --test properties write_fuzz_seed -- --ignored`, and is regenerated after a
 wire-format change -- a stale seed is the first thing the harness would reject, since it asserts that
-the verdict agrees with provenance (only that one byte string may be accepted). On a Windows host without LLVM's ASAN runtime the link step fails
-(`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target is meant for Linux CI, where
-`cargo +nightly fuzz run parse` needs no extra flags.
+the verdict agrees with provenance (only that one byte string may be accepted). The other 50 corpus
+entries are the minimized output of the 2026-12-06 campaign (see the audit): they parse or are
+rejected, none of them is accepted, and they are what makes a future run start from coverage
+instead of from one seed. On the Windows host the link step fails without LLVM's ASAN runtime
+(`LNK1104: clang_rt.asan_dynamic_runtime_thunk`); the target runs under WSL or Linux CI, where
+`cargo +nightly fuzz run parse` needs no extra flags. The 2026-12-06 campaign was WSL Ubuntu 22.04
+(nightly, cargo-fuzz 0.13.2, ASAN): 864,031 executions in 121 s, no crash, timeout or OOM.
 
 The measured `2^20` row today, median of five runs: proof 38,820 B (0.79x the paper), prover
 **3,951 ms `[3,924, 3,965]` (0.88x -- faster than the paper)**, verifier **217 ms `[216, 217]` (0.59x)**. The run before read 3,934 and 215 ms; the difference is this machine's run-to-run spread, not a change in the arithmetic. Against the reference
