@@ -24,7 +24,7 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 `2^18` with it. The two `|Z|` columns are the same kind of number -- each side's total committed length (this
 crate's is its cube `m`) -- and agree only where the layouts agree.
 
-| |io| | io+1 | this crate `2^l` | `\|Z\|` | prover | upstream `n` | `\|Z\|` | prover |
+| |io| | `\|(io,1)\|` | this crate `2^l` | `\|Z\|` | prover | upstream `n` | `\|Z\|` | prover |
 |---|---|---|---|---|---|---|---|---|
 | 2 | 3 | 4 | 2^18 | 1,001 ms | 2^18 | 2^19 | 904 ms |
 | 3 | 4 | 4 | 2^18 | 1,002 ms | 2^18 | 2^19 | 884 ms |

@@ -22,7 +22,7 @@
 //! The fixtures differ -- this crate's `z[r] * 1 = z[r]` against upstream's synthetic generator -- so the
 //! numbers compare implementations at a scale, not one circuit. Same caveat as `same_machine_timing_at_2_20`.
 //!
-//! The row prints the circuit's own counts (`io+1`, `|w|`), then each side's padded form -- `2^l` (the public
+//! The row prints the circuit's own counts (`|(io,1)|`, `|w|`), then each side's padded form -- `2^l` (the public
 //! block, this crate) and `n` (the witness, upstream) -- and both totals under one symbol, `|Z|`: each side's
 //! committed-vector length, which the two layouts define their own way (`m` for this crate, `2n` upstream).
 //! The two `|Z|` columns agree exactly where the two layouts agree.
@@ -132,10 +132,10 @@ fn upstream(w_len: usize, num_io: usize) -> (usize, usize, u128, u128, usize) {
 fn row(label: &str, num_io: usize, w_len: usize, runs: usize) {
     let (io, m, p_ms, v_ms, bytes) = ours(num_io, w_len, runs);
     let (w_pad, z, up_ms, up_v_ms, up_bytes) = upstream(w_len, num_io);
-    let blk = num_io + 1; // the circuit's own public block: (io, 1)
+    let blk = num_io + 1; // the circuit's own public block: |(io, 1)|
     let l = io + 1; // ours: that block padded to 2^l
     println!(
-        "{label:<12} io+1={blk:<3} |w|={w_len:<8}   ours 2^l={l:<2} |Z|={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
+        "{label:<12} |(io,1)|={blk:<3} |w|={w_len:<8}   ours 2^l={l:<2} |Z|={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
          upstream n={w_pad:<8} |Z|={z:<8} {up_ms:>5}ms {up_v_ms:>4}ms {up_bytes:>6}B"
     );
 }
@@ -153,7 +153,7 @@ fn the_two_boundaries() {
         println!("smoke run: debug build, cubes of 2^{s} and one run instead of 2^18 and three.");
     }
     println!(
-        "io+1 and |w| are the circuit's own counts; ours pads the public block to 2^l, upstream pads the witness to n. |Z| is each side's total committed length -- m = next_pow2(2^l + |w|) for this crate, 2n upstream -- and the two |Z| columns agree only where the layouts agree."
+        "|(io,1)| and |w| are the circuit's own counts; ours pads the public block to 2^l, upstream pads the witness to n. |Z| is each side's total committed length -- m = next_pow2(2^l + |w|) for this crate, 2n upstream -- and the two |Z| columns agree only where the layouts agree."
     );
 
     println!("\n-- 1. the public block crosses its boundary: |w| = 2^{s} - 4, |io| grows by one --");
