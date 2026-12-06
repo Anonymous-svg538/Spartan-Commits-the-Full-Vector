@@ -22,6 +22,10 @@
 //! The fixtures differ -- this crate's `z[r] * 1 = z[r]` against upstream's synthetic generator -- so the
 //! numbers compare implementations at a scale, not one circuit. Same caveat as `same_machine_timing_at_2_20`.
 //!
+//! The row prints both totals under one symbol, `|Z|`: each side's committed-vector length, which the two
+//! layouts define their own way (`m` for this crate, `2 * next_pow2(|w|)` upstream). They agree exactly
+//! where the two layouts agree.
+//!
 //! ```text
 //! cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
 //! ```
@@ -128,7 +132,7 @@ fn row(label: &str, num_io: usize, w_len: usize, runs: usize) {
     let (io, m, p_ms, v_ms, bytes) = ours(num_io, w_len, runs);
     let (w_pad, z, up_ms, up_v_ms, up_bytes) = upstream(w_len, num_io);
     println!(
-        "{label:<14} ours io={io:<3} m={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
+        "{label:<14} ours io={io:<3} |Z|={m:<8} {p_ms:>5}ms {v_ms:>4}ms {bytes:>6}B   \
          upstream |w|={w_pad:<8} |Z|={z:<8} {up_ms:>5}ms {up_v_ms:>4}ms {up_bytes:>6}B"
     );
 }
@@ -145,6 +149,9 @@ fn the_two_boundaries() {
     if debug {
         println!("smoke run: debug build, cubes of 2^{s} and one run instead of 2^18 and three.");
     }
+    println!(
+        "|Z| is each side's total committed length -- this crate's cube m = next_pow2(2^l + |w|), upstream's 2 * next_pow2(|w|). The two columns agree only where the layouts agree."
+    );
 
     println!("\n-- 1. the public block crosses its boundary: |w| = 2^{s} - 4, |io| grows by one --");
     for io in [2usize, 3, 4] {

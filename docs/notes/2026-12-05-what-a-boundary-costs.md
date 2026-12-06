@@ -21,11 +21,12 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 ## 1. The public block crosses its boundary
 
 `|w| = 2^18 - 4` fixed, one more public entry at a time. `2^l` jumps 4 -> 8 at `|io| = 4`, and `2^l + |w|` crosses
-`2^18` with it.
+`2^18` with it. The two `|Z|` columns are the same kind of number -- each side's total committed length (this
+crate's is its cube `m`) -- and agree only where the layouts agree.
 
 | |io| | this crate | | | upstream | | |
 |---|---|---|---|---|---|---|
-| | `num_io` | m | prover | `\|w\|` | `\|Z\|` | prover |
+| | `num_io` | `\|Z\|` | prover | `\|w\|` | `\|Z\|` | prover |
 | 2 | 3 | 2^18 | 1,001 ms | 2^18 | 2^19 | 904 ms |
 | 3 | 3 | 2^18 | 1,002 ms | 2^18 | 2^19 | 884 ms |
 | **4** | **7** | **2^19** | **2,041 ms** | 2^18 | 2^19 | **888 ms** |
@@ -38,7 +39,7 @@ move at all**: it only ever looks at `|w|`, and `|io| < |w|` is its only constra
 `|io| = 1` fixed, one more private variable at a time. This crate doubles at `|w| = 2^18 - 1` because the block
 already spent two slots; upstream, which has already rounded `|w|` up to `2^18`, doubles one entry later.
 
-| |w| | this crate m | prover | upstream `\|Z\|` | prover |
+| |w| | this crate `\|Z\|` | prover | upstream `\|Z\|` | prover |
 |---|---|---|---|---|---|
 | 2^18 - 2 | 2^18 | 1,003 ms | 2^19 | 880 ms |
 | **2^18 - 1** | **2^19** | **2,039 ms** | 2^19 | 876 ms |
