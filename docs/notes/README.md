@@ -159,6 +159,7 @@ it explains.
 | `2026-12-06-the-boundary-table-speaks-the-papers-notation.md` | the boundary table's columns renamed to the paper's own quantities (`|(io,1)|`, `|w|`, `2^l`/`2^t`, dual `|Z|`) with the WLOG as the legend's frame; divergences.md entry 1's closed form was transcribed with its two terms swapped and is now quoted as printed |
 | `2026-12-06-the-transcript-did-not-name-the-circuit.md` | The transcript bound the shape and `io` but not the matrices; the digest that closed it, and why every golden moved |
 | `2026-12-07-the-readme-names-its-tools.md` | the README's Acknowledgments names the drafting tools (Hermes agent, DeepSeek) and the contributor list keeps one name -- disclosure in the README, authorship in git |
+| `2026-12-07-the-readme-speaks-to-strangers.md` | the rework the earlier notes only touched: divergence section up front with the traded-restriction framing, the dated Cost tables and five reasons, NIARK in the first line, Status in checkable claims, pipe-free cells, inline UTC+8, and the cubic `write` mode |
 
 Notes that end with an "open question" section are decisions still pending; `README.md` in the
 repository root lists what each acceptance layer currently covers. All dates in the notes are
