@@ -5,7 +5,17 @@
 //! - **this crate** pads the public block: `(io, 1)` is rounded up to a power of two (`Shape::for_circuit`),
 //!   and `m = next_pow2(2^l + |w|)` follows. The witness never has to be a power of two long.
 //! - **upstream** pads the witness: `R1CSShape::new` asserts `num_vars` is a power of two, and its `z` then
-//!   pads the `(1, io)` half with zeros up to `|w|`, so `|Z| = 2 * next_pow2(|w|)`.
+//!   pads the `(1, io)` half with zeros up to `|w|`, so `|Z| = 2 * next_pow2(|w|)`. That is the paper's
+//!   closed-form layout (`docs/divergences.md` entry 1): commit `w~`, the multilinear extension of the
+//!   witness, and let the verifier rebuild `Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])`.
+//!   (As printed on the paper's page numbered 19; Definition 2.2's `z = (io, 1, w)` ordering would put the
+//!   two terms the other way round, and upstream follows the printed form by laying its `z` out as
+//!   `(vars, 1, inputs)`.)
+//!
+//! The paper's notation, which the rows follow: `Z = (io, 1, w)` (Definition 2.2 writes `z`, Section 4
+//! writes `Z`), `m = |Z| = 2^s`, and the Section 5.1 WLOG `|w| = |io| + 1` with `|w|` a power of two.
+//! Under the WLOG there is nothing to pad: the two layouts agree at `|Z| = 2|w|` and `m = 2|w|`. The
+//! experiments below break the WLOG one entry at a time, and the two layouts stop agreeing.
 //!
 //! A circuit can therefore sit on the boundary of one layout and not the other, in both directions. Two
 //! experiments, each a before/after pair, each circuit measured in both implementations. `|io|` is the number
@@ -150,10 +160,12 @@ fn the_two_boundaries() {
     let runs = if debug { 1 } else { 3 };
     let base = 1usize << s;
     if debug {
-        println!("smoke run: debug build, cubes of 2^{s} and one run instead of 2^18 and three.");
+        println!(
+            "smoke run: debug build, |w| around 2^{s} and one run instead of |w| = 2^18 and three."
+        );
     }
     println!(
-        "|(io,1)| and |w| are the circuit's own counts; ours pads the public block to 2^l, upstream pads the witness to 2^t (t = ceil(log2 |w|)). |Z| is each side's total committed length -- m = next_pow2(2^l + |w|) for this crate, 2 * 2^t upstream -- and the two |Z| columns agree only where the layouts agree."
+        "Z = (io, 1, w), m = |Z| = 2^s. Under the paper's Section 5.1 WLOG (|w| = |io| + 1, a power of two) both layouts commit |Z| = 2|w| and nothing gets padded; these experiments break the WLOG one entry at a time -- ours pads the public block to 2^l, upstream pads the witness to 2^t (t = ceil(log2 |w|)), so |Z| = next_pow2(2^l + |w|) here and 2 * 2^t there."
     );
 
     println!("\n-- 1. the public block crosses its boundary: |w| = 2^{s} - 4, |io| grows by one --");
