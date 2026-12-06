@@ -3,7 +3,7 @@
 Date: 2026-11-22
 
 Three follow-ups that came out of reading the sum-check code line by line. They are separate from
-the decisions of 2026-11-18 (`2026-11-18-round-messages-and-folding.md`), which cover why a
+the decisions of 2026-11-18 (`2026-11-22-round-messages-and-folding.md`), which cover why a
 message carries values and why binding works on factors.
 
 ## The sample points are fixed at `0..ell`

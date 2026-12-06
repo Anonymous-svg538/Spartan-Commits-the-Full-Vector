@@ -1,5 +1,8 @@
 # A stale pattern is not a surviving mutation
 
+Dates: the two renames that orphaned the patterns happened 2026-11-26; the note was written 2026-11-27 and
+named for the renames' day (see the plan, 2026-11-27 entry).
+
 Situation: on 2026-11-26 two renames touched lines that `scripts/mutate.py` quotes verbatim -- the
 `Reader` cursor `at` -> `cur`, and `malformed` -> `SpartanError::malformed` -- and the gate was last
 run before them. The staleness therefore entered the file on 2026-11-26 and stayed silent, because a

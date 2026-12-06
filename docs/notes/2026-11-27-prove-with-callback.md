@@ -1,5 +1,8 @@
 # One sum-check loop, two ways of obtaining the challenge
 
+Dates: `prove_with` was extracted 2026-11-27; the note was written 2026-11-28; the doc rewrite from that
+same morning is its own record, `2026-11-28-prove-with-doc-wording.md`.
+
 Situation: `protocol::run_prover` repeated the body of `sumcheck::prove` -- sample `ell + 1` points,
 emit the message, bind the variable -- and inserted absorb-then-draw between the message and the
 bind. Two copies of the same loop, one of which also carried the Fiat-Shamir ordering.

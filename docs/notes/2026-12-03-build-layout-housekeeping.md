@@ -73,18 +73,10 @@ The decision "difftest is separate" had to be restated in three places, and each
 | `.gitignore` `target/` vs `/target` | which artifacts exist | 386 MB that would have been committed |
 | `.vscode/settings.json` `linkedProjects` | the editor's project model | no diagnostics in `diff.rs` |
 
-Any exclusion is like this: it is one decision and several mechanisms, and the mechanisms do not announce that they
-need the same decision. The cheapest habit is to ask, once per tool that consumes the tree -- build, version control,
+Any exclusion is like this: it is one decision and several mechanisms, and the mechanisms do not announce that
+they need the same decision. The cheapest habit is to ask, once per tool that consumes the tree -- build, version control,
 editor -- "does this tool see difftest, and if it does not, does that matter".
 
-## A killed test run keeps the binary locked
-
-`cargo test` in `difftest` failed to link with `LNK1104: cannot open file .../diff-<hash>.exe` even though nothing
-looked like it was running. It was: an earlier run that had been interrupted left `diff-<hash>.exe` alive (230 MB),
-and Windows will not let the linker replace a running image. `tasklist | grep diff-` shows it; killing it with
-`powershell -NoProfile -Command "Get-Process -Name 'diff-*' | Stop-Process -Force"` clears it (the MSYS shell mangles
-`taskkill /F` into `//F`, which taskkill then rejects).
-
-Worth knowing because the symptom points at the linker, not at the leftover process -- the same thing happens to any
-test binary that spawns work and is interrupted, and it looks like a build failure every time.
+The locked-binary symptom hit while running this layer's tests is its own record:
+`2026-12-03-a-killed-test-run-keeps-the-binary-locked.md`.
 

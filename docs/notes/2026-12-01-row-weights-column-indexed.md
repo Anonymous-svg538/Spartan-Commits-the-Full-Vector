@@ -19,12 +19,6 @@ two disagree.
 The comment now states both halves, and points at `col_weights` as the same convention on values rather than on
 commitments.
 
-## Files touched
-
-| File | Change |
-|---|---|
-| `src/pcs/hyrax.rs` | comment above the squash in `eval_verify` |
-
 ## Shortened again
 
 The version above spelled out the contrast ("not to anything indexed by row") and pointed at
@@ -40,32 +34,12 @@ The contrast was answering a question the reader had not yet asked, and the cros
 comment depend on a file the reader of this one may never open. `col_weights` still documents its own
 convention where the function is defined.
 
-## "fold" was doing two jobs
+The same-day `fold` vocabulary and `point` documentation records live in their own notes,
+`2026-12-01-fold-means-the-transcripts-fold.md` and `2026-12-01-the-eval-point-docs-say-what-a-point-is.md`.
 
-Not the same comment, but the same kind of collision, found a few minutes later: the zero-challenge comment said
-"A zero challenge makes the fold undefined", and the transcript already uses `fold` for its own
-squeeze-and-reabsorb step (`transcript::FOLD`, `Step::Fold`, "the fold is internal"). A reader of that sentence
-had to work out which fold was meant, in a file that calls the same challenge both `challenge` and `Fold`.
+## Files touched
 
-Settled vocabulary in this module: **halving** for the `log2(cols)` rounds, and `fold` for nothing except
-`Iterator::fold`. The module header now says so, and the two comments that used the other word were reworded:
-
-| before | after |
+| File | Change |
 |---|---|
-| "A zero challenge makes the fold undefined" | "A zero challenge has no inverse, so this round cannot combine the two halves of `u`, `a` and `g`" |
-| "then folds its single commitment through the rounds" | "then carries that single commitment through the rounds" |
-
-## What `point` is
-
-Same indexing question, asked of the API: `eval_prove` / `eval_verify` take `point: &[F]`. That is the evaluation
-point in `F^log2(len)` -- one coordinate per cube bit -- not a column of the matrix and not a single element. The
-split follows the layout:
-
-| n | rows x cols | coordinates | rows / columns |
-|---|---|---|---|
-| 2^6 | 8 x 8 | 6 | 3 + 3 |
-| 2^7 | 8 x 16 | 7 | 3 + 4 |
-| 2^20 | 1024 x 1024 | 20 | 10 + 10 |
-
-`split_weights` asserts exactly that length, and the two docs now say so where the parameter is declared.
+| `src/pcs/hyrax.rs` | comment above the squash in `eval_verify` |
 

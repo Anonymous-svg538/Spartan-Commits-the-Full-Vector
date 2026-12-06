@@ -1,6 +1,6 @@
 # What this crate deliberately does not test
 
-Revised 2026-11-23: the vacuous test named below was replaced by `col_weights_is_the_matrix_factor_on_the_cube`, and `row_weights` was renamed `col_weights` (see `2026-11-23-step-numbers-and-message-wording.md`).
+Revised 2026-11-23: the vacuous test named below was replaced by `col_weights_is_the_matrix_factor_on_the_cube` (see `2026-11-23-the-parameter-that-is-a-table-not-a-point.md`), and `row_weights` was renamed `col_weights` (see `2026-11-23-name-the-direction-the-output-is-indexed-by.md`).
 
 Date: 2026-11-21 (policy decided while reviewing the encoding tests)
 

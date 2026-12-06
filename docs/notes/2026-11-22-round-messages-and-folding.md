@@ -1,6 +1,6 @@
 # Why a round message carries values, and why binding works on factors
 
-Date: 2026-11-18
+Date: decided 2026-11-18 (see the plan §9.2); the note was written on 2026-11-22, which the filename follows.
 
 Two choices in `src/sumcheck.rs` look arbitrary until you try the alternatives. Both were made
 while writing the first working sum-check, and both are easy to undo by accident, so they are

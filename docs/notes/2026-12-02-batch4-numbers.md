@@ -3,6 +3,9 @@
 Batch 4's measurement half. Two files, both plain programs: `tests/numbers.rs` (one ignored test that proves at
 `2^20` and asserts what holds) and `benches/snark.rs` (`cargo bench --bench snark`, a scaling table).
 
+Dates: written 2026-12-02; the file's mtime (2026-12-03 07:00) marks a later touch that did not move any
+section, so the sections below say 2026-12-02.
+
 ## What came out
 
 ```
@@ -55,7 +58,7 @@ noise. Flipping that to an assertion is what the MSM decision would buy.
 | `benches/snark.rs` | 57 lines: `2^14` through `2^20`, prover / verifier / proof bytes / bytes per `Z` entry |
 | `docs/divergences.md` | entry 3, the naive constant-time MSM |
 
-## Column names, corrected (same day)
+## Column names, corrected (2026-12-02)
 
 The table's last two headers were `proof B` and `B/entry`. In this crate `B` is the second R1CS matrix, so a header
 using `B` for bytes collides with the vocabulary of the thing being proved, and `entry` did not say which entries --
@@ -68,7 +71,7 @@ current name is the denominator, not the rejected alternative.
 The widths moved twice for the same reason: they are minimums, and a cell wider than its column shifts everything to
 its right. `m` at `2^20` needs 7, and `proof bytes` needs 12.
 
-## Five runs, because the repository's own rule says so (same day)
+## Five runs, because the repository's own rule says so (2026-12-02)
 
 `docs/acceptance.md` accepts no single run: a published number needs N >= 5, median and spread, plus
 toolchain, CPU model and confirmation of single-threaded. The first version of `tests/numbers.rs` measured once,
@@ -80,7 +83,7 @@ Spread over five runs: prover [23,328, 23,586] ms, verifier [927, 1050] ms, proo
 plus-or-minus one percent spread is what makes the 5x gap a property of the implementation rather than of the
 machine's mood.
 
-## The machine, which the ratio hides (same day)
+## The machine, which the ratio hides (2026-12-02)
 
 The 2x tolerance compares two different computers. The paper's 4.5 s comes from a 15 W i7-1065G7 (Ice Lake, 4C/8T,
 1.3 GHz base, sustained clocks well below that); these runs are on an AMD Ryzen 7 9700X (Zen 5, 8C/16T, 3.8 GHz base,
@@ -91,7 +94,7 @@ None of this changes the conclusion -- the gap is the missing bucket-method MSM,
 changes what "within 2x" is worth as an argument, so `docs/acceptance.md` layer 4 and `docs/divergences.md` entry 3
 now say it.
 
-## A word that was doing the wrong job (same day)
+## A word that was doing the wrong job (2026-12-02)
 
 The `byte_len == to_bytes().len()` check in `tests/numbers.rs` was commented as "the invariant, not a recorded
 constant". The contrast was right; the noun was not. An invariant is a property of every valid value of a type --

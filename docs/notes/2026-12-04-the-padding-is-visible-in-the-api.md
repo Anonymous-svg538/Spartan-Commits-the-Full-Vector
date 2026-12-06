@@ -62,11 +62,5 @@ The lesson is the one this note started from, one level down: the padding was vi
 hid half of it behind a function whose arguments looked like the circuit's own counts. The example that looked
 harmless -- `cube_for(10, …)` -- was the one that produces a shape nobody can build.
 
-### And the padded path now runs end to end
-
-Nothing in the crate exercised a block that actually needed padding: `chain_instance` and every other fixture
-use one public entry, so `(io, 1)` was always two entries and `public_block_at` only ever summed two terms.
-`tests/public_block.rs` builds a circuit with ten declared public entries -- block of eleven, padded to fifteen,
-`m = 32` -- proves it, verifies it, and then checks that the same proof does **not** verify against (a) a
-different value in one of the five padding slots, or (b) a different declared entry. The first of those is the
-one that matters: it is a slot the circuit says nothing about, and the statement says it must be zero.
+That the padded path now actually runs end to end is its own record:
+`2026-12-04-the-padded-path-runs-end-to-end.md`.

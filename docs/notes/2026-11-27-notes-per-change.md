@@ -21,3 +21,9 @@ Why:
 What this does not change: the batch-3 note keeps its contents. Splitting it after the fact would
 scatter paragraphs that were written as one argument, and the file's own `Revised` line already says
 what happened to it.
+
+Revised 2026-12-06: the split did happen after all, by request. The batch-3 core is
+`2026-11-25-batch3-wire-format.md` (the day the wiring was written), and the 2026-11-26 review
+revisions each got their own note in the `2026-11-26-*` group. The argument above lost: the paragraphs
+were written as separate changes that happened to share a file, and each now has a title a reader can
+search for.

@@ -1,5 +1,8 @@
 # `mle::bind`, not `mle::fold`
 
+Dates: the rename happened 2026-11-21; the note was finalized the next morning (2026-11-22), which the
+filename follows.
+
 Date: 2026-11-22
 
 The function that halves a cube table by fixing its first variable used to be called
@@ -44,7 +47,7 @@ That is exactly the kind of hesitation the paper's own vocabulary avoids.
 | `src/sumcheck.rs` | `ProductSum::bind` calls `mle::bind`; the doc no longer says "which is why `bind` mutates" |
 | `src/lib.rs`, `src/encoding.rs`, `docs/scope.md` | prose "folding" → "binding" where it meant this operation |
 | `scripts/mutate.py` | mutation description renamed; the mutated source line is unchanged |
-| `docs/notes/2026-11-18-round-messages-and-folding.md` | title and body use "binding"; the file name was left alone so links stay stable |
+| `docs/notes/2026-11-22-round-messages-and-folding.md` | title and body use "binding"; the file name was left alone so links stay stable (renamed 2026-12-06, when the date was corrected) |
 
 ## Still inconsistent
 

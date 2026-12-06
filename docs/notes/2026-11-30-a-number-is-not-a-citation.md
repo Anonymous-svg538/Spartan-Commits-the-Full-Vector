@@ -10,6 +10,8 @@ A reader of the source has neither that table nor a reason to guess it. The rule
 follows -- a comment must not assume the reader has read another file -- applies to references too: a
 number that only resolves against a document we do not ship is not a citation.
 
+Dates: written 2026-11-29; the correction section landed 2026-11-30, so the filename follows the later day.
+
 Fixed at the three sites in the module, plus the two Hyrax notes and the plan's decision entry: the work is
 named once, in full (authors, title, venue, ePrint number), and `[103]` appears only afterwards as the
 paper's own shorthand. `PAPER_REF`, which every module carries for the reader walking the tree, now reads
@@ -23,7 +25,7 @@ paper's own shorthand. `PAPER_REF`, which every module carries for the reader wa
 | `docs/notes/2026-11-29-hyrax-eval.md`, `docs/notes/2026-11-30-hyrax-layout-and-commitment.md` | first mention names the paper |
 | `SPARTAN_PLAN.md` | §15.0 decision entry |
 
-## Corrected, same day
+## Corrected, 2026-11-30
 
 The first version of that sentence said "§2.4 states the interface and leaves the construction to Wahby et
 al." -- which merges two different places in the paper. §2.4 (printed pp. 11-12) gives the syntax and the
