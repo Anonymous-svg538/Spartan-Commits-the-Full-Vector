@@ -18,23 +18,4 @@ survivor found: the Overlap section's label "Reference implementation:" (capital
 the same line) had escaped the earlier case-sensitive grep. It is now "Comparison baseline:"
 and a case-insensitive grep returns zero.
 
-Correction, same day: glosses (ii)/(vi) said more than the code does, in two rounds. The
-final state: g(1) is never computed by the prover at all -- the one-pass traversal
-accumulates the message's `ell` values `g(0), g(2), ..., g(ell)` (`RoundPoly` stores no
-`g(1)`; `bound_values` skips point 1); the verifier derives `g(1) = claim - g(0)` in
-`RoundPoly::at`. And the refusal check described as "read from round 1's samples" was the
-12-03 state; since 12-04 it is the rows check (`rows_hold`, 12 ms at 2^20 against the old
-sweep's 611 ms). Both glosses now say the current mechanism, and the stale `sumcheck.rs`
-module docs (message stored at `0, 1, ..., ell`, "prover computes ell + 1 sums") and the
-stale `protocol.rs` refusal comment were rewritten.
-
-Wording, same day: the Status opener no longer reads "Done" -- it says the crate implements
-part of the paper's theory (the base protocol, Theorem 5.1) and the rest is future work --
-and the "green badge" figure is gone. Both versions changed together.
-
-Audit, same day: a bracket-balance sweep over all 163 tracked .md files (code fences, inline
-code and link targets stripped first) found no imbalance anywhere. The suspected "extra
-half-paren" in `docs/divergences.md` was the tuple's close inside backticks next to the
-parenthetical's close; that one sentence was restructured so the two no longer sit adjacent.
-
 Files touched: `README.md` (both versions), `docs/notes/README.md`, `SPARTAN_PLAN.md` §6.
