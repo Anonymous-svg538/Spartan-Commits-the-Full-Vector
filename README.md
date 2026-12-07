@@ -58,7 +58,7 @@ in Environment). Each row carries its date and its harness; the provenance rule 
 Against `microsoft/Spartan` at `2^20` on this machine (the difftest run):
 prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 
-**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-05 UTC+8, `2^18`
+**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8, `2^18`
 region; median of three for this crate, one run for upstream). Both implementations run the
 same circuit; they differ only in what each pads, and the cubes follow. The paper's counts
 `|io|` and `|w|`, and upstream's total `|Z|`, are spelled without the bars inside the table --
@@ -67,15 +67,22 @@ spans -- but they are the same quantities:
 
 | circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
 |---|---|---|---|---|
-| io = 4, w = 2^18 - 4 | 2^19 (block pad doubles the cube) | 2^19 | 2,041 / 888 ms | 22,268 / 30,528 B |
-| io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,039 / 876 ms | 22,268 / 30,528 B |
-| io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 1,003 / 880 ms | 21,844 / 30,528 B |
-| io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,045 / 1,597 ms | 22,268 / 31,280 B |
+| io = 2, w = 2^18 - 4 | 2^18 | 2^19 | 995 / 904 ms | 21,844 / 30,528 B |
+| io = 3, w = 2^18 - 4 | 2^18 | 2^19 | 994 / 886 ms | 21,844 / 30,528 B |
+| io = 4, w = 2^18 - 4 | 2^19 (block pad doubles the cube) | 2^19 | 2,047 / 882 ms | 22,268 / 30,528 B |
+| io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 994 / 875 ms | 21,844 / 30,528 B |
+| io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,021 / 872 ms | 22,268 / 30,528 B |
+| io = 1, w = 2^18 | 2^19 | 2^19 | 2,033 / 871 ms | 22,268 / 30,528 B |
+| io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,022 / 1,587 ms | 22,268 / 31,280 B |
 
-Equal cubes mean this crate's prover is **2.3x** slower (row 2); one entry inside the boundary,
-its cube is half and the prover is only **+14%** (row 3). The two layouts charge their factor
-of two at circuits one entry apart (`2^18 - 1` here, `2^18 + 1` upstream) -- that offset is the
-public block's two slots. Full tables and the two experiments:
+Read the pairs as before/after. Growing `io` moves only this crate: upstream never looks at the
+public side, so its total stays `2^19` across the first three rows while the block pad doubles
+our cube at `io = 4`. Growing `w` moves both, one entry apart. Equal cubes mean this crate's
+prover is **2.3x** slower (the `w = 2^18 - 1` row: 2,021 against 872 ms); one entry inside the
+boundary, its cube is half and the prover is only **+14%** (the `w = 2^18 - 2` row: 994 against
+875 ms). The two layouts charge their factor of two at circuits one entry apart (`2^18 - 1`
+here, `2^18 + 1` upstream) -- that offset is the public block's two slots. The 2026-12-05 run
+of the same table, with the two experiments written out:
 `docs/notes/2026-12-05-what-a-boundary-costs.md`.
 
 **Why the differences are what they are:**
