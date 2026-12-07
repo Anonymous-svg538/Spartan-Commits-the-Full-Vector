@@ -50,4 +50,4 @@ followed this note (variable-time commitment, the refusal check, the field) took
 to 59 s unoptimized -- 27 s of it this crate's, 33 s the reference's -- which is still over libtest's 60-second
 warning, so the debug build now runs the same assertion at $2^{15}$ (33 s) and release keeps $2^{16}$ for the
 recorded figure. The measurement that mattered here was the split: no amount of work on this crate's side would
-have brought $2^{16}$ in debug under a minute, because a third of it is the reference implementation's.
+have brought $2^{16}$ in debug under a minute, because a third of it is upstream's.

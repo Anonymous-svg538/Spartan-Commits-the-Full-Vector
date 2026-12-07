@@ -55,8 +55,8 @@
 //! ```
 //!
 //! `--release` is still what the recorded numbers come from. Two proofs at 2^16 take 1.4 s optimized and
-//! about 59 s of proof work unoptimized -- over libtest's 60-second warning, with 33 s of it the
-//! reference implementation -- so the debug build runs the same assertion at 2^15 instead (33 s).
+//! about 59 s of proof work unoptimized -- over libtest's 60-second warning, with 33 s of it
+//! upstream -- so the debug build runs the same assertion at 2^15 instead (33 s).
 //! so `proof_size_is_comparable_at_2_16` asserts `!cfg!(debug_assertions)` and fails immediately in a
 //! debug build with that number in the message, rather than running for three and a half minutes or
 //! passing without checking anything. The other three tests are cheap in either profile.

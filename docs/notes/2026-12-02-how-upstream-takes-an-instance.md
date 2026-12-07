@@ -1,4 +1,4 @@
-# How the reference implementation takes an instance, and which tier the 48 KB belongs to
+# How upstream takes an instance, and which tier the 48 KB belongs to
 
 Read `microsoft/Spartan` (master) to answer one question: how does it get an instance and a witness from outside?
 Answer: it does not read files. The boundary is the Rust API, and the repository ships one example (`cubic.rs`) that

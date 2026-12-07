@@ -135,7 +135,7 @@ Two consequences worth stating plainly:
   backend is formally verified) and no measurable speed, while adding a timing
   side-channel risk and weeks of work. What a proof-systems role screens for is the layer
   above: the encoding, the round structure, the degree bounds, the transcript binding.
-- **The reference implementation's source is never copied.** `difftest/` calls it as a
+- **Upstream's source is never copied.** `difftest/` calls it as a
   pinned Git dependency, and `docs/notes/` records any place where our code follows its
   structure.
 

@@ -27,7 +27,7 @@ Two things, both worth stating plainly.
 contradicting the claim, because it derives the missing value *from* the claim. Dishonesty therefore surfaces at the
 final comparison, where the protocol checks the claim against the evaluation of the committed vector
 (`ClaimMismatch`). The soundness error is unchanged (a deviation at any round still propagates to the final value
-with probability `1 - ell/|F|` per round), and the reference implementation does the same thing
+with probability `1 - ell/|F|` per round), and upstream does the same thing
 (`UniPoly::from_compressed` reconstructs the missing evaluation from the claim). `RoundCheckFailed` is gone: nothing
 constructs it. The tests that used to assert an early rejection now assert that a tampered message or a wrong claim
 moves the final value away from the true one.

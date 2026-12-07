@@ -112,7 +112,7 @@ are picked so both are eight columns wide: `m = 8`, `|io| = 1` here; `num_vars =
 
 Run (needs the network once, to fetch the pinned Git dependency; the crate is excluded from the
 workspace so everyday `cargo test` never pays that). `--release` is required: the two proofs at `2^16`
-take 1.4 s optimized and about 59 s of proof work unoptimized (33 s of it the reference implementation),
+take 1.4 s optimized and about 59 s of proof work unoptimized (33 s of it upstream),
 which is over libtest's 60-second warning; the test therefore runs at 2^15 in a debug build (33 s) and at
 2^16 in release, where the 13,060 B figure comes from. Both sizes assert the same order-of-magnitude
 bound, and both pass:
@@ -193,7 +193,7 @@ That took the proof from 40,100 B to **38,820 B** (0.79x the paper) and the sum-
 to 0.44 + 0.29 s; the prover's total is inside the run-to-run noise (3,857 -> 3,848 ms, five runs each),
 which is what a 1.5% saving looks like on this machine. The price is that a wrong claim is no longer
 caught mid-run: the per-round check is definitional now, so dishonesty surfaces at the final claim
-comparison (`ClaimMismatch`), as in the reference implementation
+comparison (`ClaimMismatch`), as upstream does
 (`docs/notes/2026-12-04-the-value-the-verifier-can-compute.md`).
 
 The seventh change replaced the field arithmetic: `F` is now four 64-bit limbs with CIOS Montgomery
@@ -221,7 +221,7 @@ bytes per cube entry, so `2^27` is roughly 106 GB and `2^28` would not fit. Noth
 those sizes -- `s` is a `u32` on the wire and `m` a `usize`, so the representable ceiling is `2^63` and the
 practical one is memory.
 
-Note: **single-threaded only**. The reference implementation ships a multicore
+Note: **single-threaded only**. Upstream ships a multicore
 feature that would make the numbers incomparable.
 
 ## Reporting rule

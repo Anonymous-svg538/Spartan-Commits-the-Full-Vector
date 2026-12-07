@@ -166,6 +166,7 @@ it explains.
 | `2026-12-07-the-readme-is-bilingual.md` | The README now leads with a full Chinese version and keeps the English original below; any future README edit updates both in the same round |
 | `2026-12-07-the-readme-names-its-tools.md` | the README's Acknowledgments names the drafting tools (Hermes agent, DeepSeek) and the contributor list keeps one name -- disclosure in the README, authorship in git |
 | `2026-12-07-the-readme-speaks-to-strangers.md` | the rework the earlier notes only touched: divergence section up front with the traded-restriction framing, the dated Cost tables and five reasons, NIARK in the first line, Status in checkable claims, pipe-free cells, inline UTC+8, and the cubic `write` mode |
+| `2026-12-07-upstream-is-not-a-reference.md` | The ruling that microsoft/Spartan is a comparison baseline, not a reference: the term swept from README, docs, audit, difftest and seven notes |
 
 Notes that end with an "open question" section are decisions still pending; `README.md` in the
 repository root lists what each acceptance layer currently covers. All dates in the notes are

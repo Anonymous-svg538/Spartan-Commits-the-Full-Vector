@@ -30,7 +30,7 @@ That is exactly the kind of hesitation the paper's own vocabulary avoids.
 
 ## Why `bind` is the better word
 
-- The paper describes this step as binding a variable, and the reference implementation names
+- The paper describes this step as binding a variable, and upstream names
   the routine `bind_poly_var_top`.
 - `ProductSum::bind` already used the word for the same step, so the crate now has one verb for
   one operation: the method and the free function that implements it.

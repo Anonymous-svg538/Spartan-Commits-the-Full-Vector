@@ -37,5 +37,5 @@ a second thing to get wrong. `neg_one_is_minus_one` still cross-checks dalek's `
 against a hardcoded ell - 1 test vector, and `decode_rejects_noncanonical` builds ell
 in-test as `(-ONE) + 1`.
 
-Resolved versions: `curve25519-dalek 4.1.3`, `rand 0.8.8` (the reference implementation
+Resolved versions: `curve25519-dalek 4.1.3`, `rand 0.8.8` (upstream
 pins 4.1.1; the patch difference is not behaviourally relevant).

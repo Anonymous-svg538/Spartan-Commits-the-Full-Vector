@@ -9,7 +9,7 @@ Spartan **基础协议**（定理 5.1）的从论文出发的重新实现：R1CS
 
 > **这里产生的证明不满足零知识性。** 轮多项式与若干打开值都是见证的线性泛函，重复观察即可恢复 `w`。缺的是什么、补在哪里、代价多大：见 `docs/zk-gap.md`。
 
-依据：*Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*，[论文](https://eprint.iacr.org/2019/550.pdf)（ePrint 2019/550 / CRYPTO 2020），定理 4.1 + 定理 5.1 + 定理 A.1。参考实现：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。
+依据：*Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*，[论文](https://eprint.iacr.org/2019/550.pdf)（ePrint 2019/550 / CRYPTO 2020），定理 4.1 + 定理 5.1 + 定理 A.1。对照工程：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。
 
 经 Fiat-Shamir 变换后，这是一个**非交互论证（NIARK）**：不是 NIZK（§8 零知识变换未实现），也不是 SNARK（§6 的次线性验证未实现——本验证者是 `O(n)`）。论文对"只差一次变换"的那个变体的称呼是 SpartanNIZK；那次变换的代价在 `docs/zk-gap.md` 里计价。
 
@@ -80,11 +80,11 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 4. **两个与安全相关的选择构成其余差距**（`docs/divergences.md` 第 3、4 条）：预计算生成元表上的变时 MSM，以及本 crate 自有的 4x64 域算术（每次乘法 14.6 ns，对 dalek 的 66.5）。每条都记录了必须回退的条件。它们与"求值表只建一次、双方共享"一起，也是验证者最终比上游**快**的原因（222 对 326 ms）。
 5. `2^20` 时证明者各阶段（与 2026-12-03 UTC+8 那一行并列）：`commit` 2.88 s（74%），sum-check #1 0.48 s（12%），`v_abc` 0.07 s，sum-check #2 0.31 s（8%），两次求值论证 0.16 s。走到这里是 2026-12-03 的七项改动（承诺改用 dalek 多标量例程、每个 sum-check 轮一次遍历、共享求值表、`eq~(tau, .)` 从 `G` 提出、变时 MSM、拒绝检查改读第 1 轮样本、域重写）——每项一页，见 `docs/notes/2026-12-03-*.md`。
 
-### 与参考实现的重叠
+### 与对照工程的重叠
 
-本 crate 依论文而非代码写成，重叠是实测而非声称：注释与连续两行均无双方共有；3,290 行非平凡代码中 15 行重合（`pub fn len(&self) -> usize`、`use core::ops::...`）；标识符改名后最长的相同 token 串是 29 个 token——约三行——出现在两处：定义 2.2 的行谓词（`all rows: az[i] * bz[i] == cz[i]`）与 `eq` 表倍增循环。两者都是定义的自然转写，属于重新实现已发表算法无法避免的结构性相似。参考实现的 `§8` 零知识层与其 merlin transcript 未在此重现，其余每一处偏离都记录在 `docs/divergences.md`。
+本 crate 依论文而非代码写成，重叠是实测而非声称：注释与连续两行均无双方共有；3,290 行非平凡代码中 15 行重合（`pub fn len(&self) -> usize`、`use core::ops::...`）；标识符改名后最长的相同 token 串是 29 个 token——约三行——出现在两处：定义 2.2 的行谓词（`all rows: az[i] * bz[i] == cz[i]`）与 `eq` 表倍增循环。两者都是定义的自然转写，属于重新实现已发表算法无法避免的结构性相似。对照工程的 `§8` 零知识层与其 merlin transcript 未在此重现，其余每一处偏离都记录在 `docs/divergences.md`。
 
-参考实现：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。`difftest/` 在锁定的修订 `d62b961` 上把该 crate 与本 crate 并排运行，比对接受/拒绝判定与同机计时。
+对照工程：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。`difftest/` 在锁定的修订 `d62b961` 上把该 crate 与本 crate 并排运行，比对接受/拒绝判定与同机计时。
 
 ### 试用
 
@@ -107,7 +107,7 @@ cargo test -- --list --ignored     # 只看它是什么，不运行
 已完成，以下述陌生人可核对的陈述而非绿色徽章呈现：
 
 - **单元与对抗覆盖。** 每个模块有单元测试；对抗用例包括截断、非规范编码、形状混淆、重放、64 位翻转扫描、代数变换（放缩的证明、平移的承诺、对调的求值证明、同度数轮重排）、公共块篡改、生成实例上的性质检验、以及一个能抵达第二个 sum-check 最终比较的撒谎证明者。
-- **与参考实现一致。** 同一电路在锁定修订上对 `microsoft/Spartan` 运行，判定在本机与工具链上比对（上游 API 不暴露其中一种比较）。
+- **与对照工程一致。** 同一电路在锁定修订上对 `microsoft/Spartan` 运行，判定在本机与工具链上比对（上游 API 不暴露其中一种比较）。
 - **解析器的覆盖率引导模糊测试。** 121 秒 864,031 次执行（2026-12-06 UTC+8）：无崩溃、无超时、无内存耗尽。
 - **实测数字**（2026-12-06 UTC+8）：证明 0.79x 论文、证明者 0.89x、验证者 0.59x——三项都在界内。
 
@@ -129,7 +129,7 @@ cargo test -- --list --ignored     # 只看它是什么，不运行
 
 - Windows 11 + git-bash；`rustc` / `cargo` 经 `rust-toolchain.toml` **锁定到 1.98.0**（锁定而非浮动 `stable`，使基准数字跨会话可比）
 - 基准必须单线程运行（crate 不产生线程、无多核 feature）
-- `.cargo/config.toml` 设 `-C target-cpu=native`，与参考实现一致；发布任何数字都要附 CPU 型号（本机：AMD Ryzen 7 9700X）。
+- `.cargo/config.toml` 设 `-C target-cpu=native`，与对照工程一致；发布任何数字都要附 CPU 型号（本机：AMD Ryzen 7 9700X）。
 
 ### 运行命令
 
@@ -197,7 +197,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 
 页码是 ePrint PDF 的印刷页脚（40 页）。两个容易弄错的锚点值得一提：引理 A.1（连同 `(6 log m + 1)/|F|` 界）在 **p. 40**，协议第 5-17 步在 **p. 20**。
 
-布局刻意小于参考实现：`sparse_mlpoly` 与 `product_tree`（合计 2,153 行）只服务 §7、未镜像；`timer`、`math`、`random` 由 std / `rand` 覆盖。原 `unipoly` 并入 `sumcheck`，`r1csproof` + `nizk` 并入 `protocol`——证明对象与其字节格式拆出为 `proof`，因为其中没有一行是协议逻辑。
+布局刻意小于对照工程：`sparse_mlpoly` 与 `product_tree`（合计 2,153 行）只服务 §7、未镜像；`timer`、`math`、`random` 由 std / `rand` 覆盖。原 `unipoly` 并入 `sumcheck`，`r1csproof` + `nizk` 并入 `protocol`——证明对象与其字节格式拆出为 `proof`，因为其中没有一行是协议逻辑。
 
 ### 文档
 
@@ -209,7 +209,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 
 ### 依赖政策（摘要）
 
-主 crate 恰好依赖三个 crate，全在白名单内：`curve25519-dalek`（域 + 群）、`rand`（RNG）、`sha3`（transcript 的哈希）。主 crate **禁止**依赖任何已实现 sum-check 或 R1CS 证明系统的 crate。差分测试所用的参考实现在独立的 `difftest/` crate 中（锁定 `d62b961`）。
+主 crate 恰好依赖三个 crate，全在白名单内：`curve25519-dalek`（域 + 群）、`rand`（RNG）、`sha3`（transcript 的哈希）。主 crate **禁止**依赖任何已实现 sum-check 或 R1CS 证明系统的 crate。差分测试所用的对照工程在独立的 `difftest/` crate 中（锁定 `d62b961`）。
 
 ### 致谢
 
@@ -233,7 +233,7 @@ R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Sham
 
 Basis: *Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*,
 [Paper](https://eprint.iacr.org/2019/550.pdf) (ePrint 2019/550 / CRYPTO 2020), Theorem 4.1 +
-Theorem 5.1 + Theorem A.1. Reference implementation:
+Theorem 5.1 + Theorem A.1. Comparison baseline:
 [`microsoft/Spartan`](https://github.com/microsoft/Spartan) (MIT).
 
 With Fiat-Shamir this is a **non-interactive argument (a NIARK)**: not a NIZK (the §8
@@ -366,7 +366,7 @@ adds, and it is out of scope here (`docs/scope.md`). The remaining differences:
    `eq~(tau, .)` factored out of `G`, vartime MSM, the refusal check read from round 1's
    samples, and the field rewrite) -- one page each in `docs/notes/2026-12-03-*.md`.
 
-## The overlap with the reference implementation
+## The overlap with upstream
 
 This crate was written from the paper, not from the code, and the overlap is measured rather
 than asserted: no comment and no two consecutive lines are common to both, 15 of 3,290
@@ -415,7 +415,7 @@ Done, stated as claims a stranger can check rather than as a green badge:
   transforms (a scaled proof, a shifted commitment, swapped evaluation proofs, same-degree round
   reordering), public-block tampering, properties over generated instances, and a lying prover
   that reaches the second sum-check's final comparison.
-- **Agreement with the reference implementation.** The same circuits run against
+- **Agreement with upstream.** The same circuits run against
   `microsoft/Spartan` at the pinned revision and the verdicts are compared on this machine and
   toolchain (one comparison upstream's API does not expose).
 - **Coverage-guided fuzzing of the parser.** 864,031 executions in 121 s (2026-12-06 UTC+8): no crash,
@@ -452,7 +452,7 @@ time.
 - Windows 11 + git-bash; `rustc` / `cargo` **pinned to 1.98.0** via `rust-toolchain.toml`
   (pinned, not floating `stable`, so benchmark numbers stay comparable across sessions)
 - Benchmarks must run single-threaded (the crate spawns no threads and has no multicore feature)
-- `.cargo/config.toml` sets `-C target-cpu=native`, matching the reference implementation;
+- `.cargo/config.toml` sets `-C target-cpu=native`, matching upstream;
   record the CPU model next to any published number (this machine: AMD Ryzen 7 9700X).
 
 ## Running
@@ -538,7 +538,7 @@ Page numbers are the printed page footers of the ePrint PDF (40 pages). Two anch
 because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
 **p. 40**, and the protocol steps 5-17 are on **p. 20**.
 
-The layout is deliberately smaller than the reference implementation: `sparse_mlpoly` and
+The layout is deliberately smaller than upstream: `sparse_mlpoly` and
 `product_tree` (2,153 lines together) are §7 only and are not mirrored, and `timer`, `math`,
 `random` are covered by std / `rand`. The former `unipoly` is folded into `sumcheck`, and
 `r1csproof` + `nizk` are merged into `protocol` -- with the proof object and its byte format
@@ -559,7 +559,7 @@ split out into `proof`, since neither line of it is protocol logic.
 
 The main crate depends on exactly three crates, all on the allowed list: `curve25519-dalek`
 (field + group), `rand` (RNG) and `sha3` (the transcript's hash). **Forbidden** in the main crate:
-any crate that already implements sum-check or an R1CS proof system. The reference implementation
+any crate that already implements sum-check or an R1CS proof system. The upstream implementation
 used for differential testing lives in the separate `difftest/` crate (pinned to `d62b961`).
 
 ## Acknowledgments

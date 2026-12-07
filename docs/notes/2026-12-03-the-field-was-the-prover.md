@@ -24,7 +24,7 @@ production path changed; the switch itself then had one job -- do not move a byt
 | verifier vs upstream | 630 / 334 ms, 1.9x | **214 / 325 ms, 0.7x** |
 
 The prover is now faster than the paper's own number on a machine that would have measured it slower, and the
-verifier is faster than the reference implementation on the same machine. Both of those statements are about
+verifier is faster than upstream on the same machine. Both of those statements are about
 implementation, not about a different protocol: the bytes are identical.
 
 ## The shape of the prover changed
