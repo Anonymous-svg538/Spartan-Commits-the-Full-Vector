@@ -100,6 +100,22 @@ here, `2^18 + 1` upstream) -- that offset is the public block's two slots. The 2
 of the same table, with the two experiments written out:
 `docs/notes/2026-12-05-what-a-boundary-costs.md`.
 
+**The same seven rows at `2^10`** (the debug smoke form of the test, 2026-12-07 UTC+8, one run
+per row; the times are a debug build's and are not shown -- the flips and the proof sizes are
+profile-independent):
+
+| circuit | this crate `m` | upstream total | proof, ours / upstream |
+|---|---|---|---|
+| io = 2, w = 2^10 - 4 | 2^10 | 2^11 | 4,116 / 9,408 B |
+| io = 3, w = 2^10 - 4 | 2^10 | 2^11 | 4,116 / 9,408 B |
+| io = 4, w = 2^10 - 4 | 2^11 | 2^11 | 4,540 / 9,408 B |
+| io = 1, w = 2^10 - 2 | 2^10 | 2^11 | 4,116 / 9,408 B |
+| io = 1, w = 2^10 - 1 | 2^11 | 2^11 | 4,540 / 9,408 B |
+| io = 1, w = 2^10 | 2^11 | 2^11 | 4,540 / 9,408 B |
+| io = 1, w = 2^10 + 1 | 2^11 | 2^12 | 4,540 / 10,160 B |
+
+Same flips, one entry apart, at a scale the debug command in Running reproduces in about 27 s.
+
 **Why the differences are what they are:**
 
 The comparison above is like for like in one important way: **neither side implements the paper's

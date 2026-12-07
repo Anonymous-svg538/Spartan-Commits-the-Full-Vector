@@ -27,3 +27,8 @@ Same day addition: the README's command list had only the boundary test's 2^10 s
 2^18 command behind the published table lived only in the test's `#[ignore]` string, unlike
 `numbers.rs` whose release form is listed. The Running section now lists the 2^18 command
 next to the other `--full` components, labeled as not part of `--full`.
+
+Second same-day addition: the 2^10 smoke rows joined the README as their own seven-row table
+(2026-12-07, one run per row, 27 s). Only the profile-independent columns are shown -- the
+debug build's times would sit next to release numbers and invite wrong comparisons; the flips
+and the proof sizes are what the smaller scale is there to show.
