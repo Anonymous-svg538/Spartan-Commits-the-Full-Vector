@@ -32,4 +32,9 @@ Wording, same day: the Status opener no longer reads "Done" -- it says the crate
 part of the paper's theory (the base protocol, Theorem 5.1) and the rest is future work --
 and the "green badge" figure is gone. Both versions changed together.
 
+Audit, same day: a bracket-balance sweep over all 163 tracked .md files (code fences, inline
+code and link targets stripped first) found no imbalance anywhere. The suspected "extra
+half-paren" in `docs/divergences.md` was the tuple's close inside backticks next to the
+parenthetical's close; that one sentence was restructured so the two no longer sit adjacent.
+
 Files touched: `README.md` (both versions), `docs/notes/README.md`, `SPARTAN_PLAN.md` §6.
