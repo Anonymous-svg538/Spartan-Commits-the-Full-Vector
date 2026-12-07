@@ -17,6 +17,10 @@ The boundary table was left at one scale on purpose: the padding asymmetry is a 
 factor-of-two flip one entry apart -- and the debug smoke form of the same test prints the
 `2^10` rows for anyone who wants to see it cheaply.
 
+Wording, same day: the "bytes per entry" column header is now "bytes per entry of `Z`" (中文：
+每 `Z` 项字节), because the entry being amortized over is one entry of the committed vector
+`Z` -- the denominator is `m = |Z|`, not some circuit-level count.
+
 Files touched:
 
 | File | Change |

@@ -40,14 +40,14 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 
 **同一管线在四个规模**（`benches/snark.rs`，2026-12-07 UTC+8，每个规模一次、无预热——这是对标论文图 7/8 的单次测量，不是中位数）：
 
-| m | Hyrax 布局 | 证明者 | 验证者 | 证明 | 每项字节 |
+| m | Hyrax 布局 | 证明者 | 验证者 | 证明 | 每 `Z` 项字节 |
 |---|---|---|---|---|---|
 | 2^14 | 128 x 128 | 70 ms | 13 ms | 8,372 B | 0.51 |
 | 2^16 | 256 x 256 | 260 ms | 30 ms | 13,060 B | 0.20 |
 | 2^18 | 512 x 512 | 993 ms | 75 ms | 21,844 B | 0.08 |
 | 2^20 | 1024 x 1024 | 3.86 s | 212 ms | 38,820 B | 0.04 |
 
-"每项字节"是证明大小除以承诺长度（`m`），即承诺被更多项摊薄时缩小的那一列。`2^20` 行与上表的中位数互相印证（38,820 B；3.86 s 对五次中位数 4,004 ms——harness 不同，各自标注）。
+"每 `Z` 项字节"是证明大小除以承诺向量 `Z` 的项数（即承诺长度 `m`），就是承诺被更多项摊薄时缩小的那一列。`2^20` 行与上表的中位数互相印证（38,820 B；3.86 s 对五次中位数 4,004 ms——harness 不同，各自标注）。
 
 **两种布局分道扬镳之处**（`difftest/tests/boundary.rs`，2026-12-07 UTC+8；`2^18` 行是 release 档，本 crate 三次中位数、上游一次；`2^10` 行是同一组实验在廉价规模上、经 `BOUNDARY_SCALE=10` 覆盖开关以同样方式测得）。两个实现跑同一个电路；差别只在各自补零什么，立方体随之而定。论文的计数 `|io|` 与 `|w|`、上游的总长 `|Z|`，在表内省去竖线拼写——单元格里出现字面竖线会在不认代码段的渲染器里把行拆开——但它们是同一个量：
 
@@ -284,17 +284,17 @@ prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 **The same pipeline at four scales** (`benches/snark.rs`, 2026-12-07 UTC+8, one run per size, no
 warm-up -- single measurements for the paper's Fig. 7/8 comparison, not medians):
 
-| m | Hyrax layout | prover | verifier | proof | bytes per entry |
+| m | Hyrax layout | prover | verifier | proof | bytes per entry of `Z` |
 |---|---|---|---|---|---|
 | 2^14 | 128 x 128 | 70 ms | 13 ms | 8,372 B | 0.51 |
 | 2^16 | 256 x 256 | 260 ms | 30 ms | 13,060 B | 0.20 |
 | 2^18 | 512 x 512 | 993 ms | 75 ms | 21,844 B | 0.08 |
 | 2^20 | 1024 x 1024 | 3.86 s | 212 ms | 38,820 B | 0.04 |
 
-"Bytes per entry" is the proof size divided by the committed length (`m`), the column that
-shrinks as the commitment amortizes over more entries. The `2^20` row agrees with the median
-table above (38,820 B; 3.86 s against the 4,004 ms median of five -- different harness, both
-labeled).
+"Bytes per entry of `Z`" is the proof size divided by the committed length `m` -- the number
+of entries in the committed vector `Z` -- the column that shrinks as the commitment amortizes
+over more entries. The `2^20` row agrees with the median table above (38,820 B; 3.86 s against
+the 4,004 ms median of five -- different harness, both labeled).
 
 **Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8; the
 `2^18` rows are release, median of three for this crate and one run for upstream; the `2^10`
