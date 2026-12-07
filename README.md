@@ -104,7 +104,7 @@ cargo test -- --list --ignored     # 只看它是什么，不运行
 
 ### 状态
 
-已完成，以下述陌生人可核对的陈述而非绿色徽章呈现：
+本工程实现了论文的一部分理论（基础协议，定理 5.1），论文其余部分留待将来实现。以下条目以陌生人可亲自核对的陈述形式呈现：
 
 - **单元与对抗覆盖。** 每个模块有单元测试；对抗用例包括截断、非规范编码、形状混淆、重放、64 位翻转扫描、代数变换（放缩的证明、平移的承诺、对调的求值证明、同度数轮重排）、公共块篡改、生成实例上的性质检验、以及一个能抵达第二个 sum-check 最终比较的撒谎证明者。
 - **与对照工程一致。** 同一电路在锁定修订上对 `microsoft/Spartan` 运行，判定在本机与工具链上比对（上游 API 不暴露其中一种比较）。
@@ -419,7 +419,7 @@ No configuration, no keys, no data files: a clean clone plus `cargo test` is the
 
 ## Status
 
-Done, stated as claims a stranger can check rather than as a green badge:
+This crate implements part of the paper's theory (the base protocol, Theorem 5.1); the rest of the paper is future work. The entries below are claims a stranger can check:
 
 - **Unit and adversarial coverage.** Every module has unit tests; the adversarial cases include
   truncation, non-canonical encodings, shape confusion, replay, a 64-flip sweep, the algebraic

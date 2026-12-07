@@ -28,4 +28,8 @@ sweep's 611 ms). Both glosses now say the current mechanism, and the stale `sumc
 module docs (message stored at `0, 1, ..., ell`, "prover computes ell + 1 sums") and the
 stale `protocol.rs` refusal comment were rewritten.
 
+Wording, same day: the Status opener no longer reads "Done" -- it says the crate implements
+part of the paper's theory (the base protocol, Theorem 5.1) and the rest is future work --
+and the "green badge" figure is gone. Both versions changed together.
+
 Files touched: `README.md` (both versions), `docs/notes/README.md`, `SPARTAN_PLAN.md` §6.
