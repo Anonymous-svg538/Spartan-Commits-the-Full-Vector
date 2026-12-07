@@ -19,11 +19,12 @@
 //!       §5.1 step 11, with "mu = s, ell = 2, T = c" on printed p. 19; merging the three
 //!       claims is Lemma 5.1 (printed p. 19)
 //!
-//! A round message is stored by its values at 0, 1, ..., ell, not by its coefficients. The
-//! prover computes ell + 1 sums either way, and the verifier then reads g(0) + g(1) off the
-//! first two entries; only g(r_i) needs a Lagrange interpolation. The representation also pins
-//! the degree bound: ell + 1 points determine a polynomial of degree at most ell, so a message
-//! carrying more entries is rejected before it can be interpolated.
+//! A round message is stored by the values `g(0), g(2), ..., g(ell)` -- `ell` of them, `g(1)`
+//! left out because the claim the round starts from determines it (`g(0) + g(1) = e`). The
+//! verifier derives `g(1) = e - g(0)` and interpolates `g(r_i)` over the `ell + 1` points
+//! `0, 1, ..., ell`. The representation also pins the degree bound: `ell + 1` points determine
+//! a polynomial of degree at most `ell`, so a message carrying more entries is rejected before
+//! it can be interpolated.
 //!
 //! Challenges are parameters, not coin flips. In the interactive protocol the verifier samples
 //! each r_i after seeing the message it challenges; here the caller supplies all of them up front,
@@ -34,7 +35,7 @@
 //! Paper: §3 (printed pp. 12-15), Figure 3 (printed p. 13); §5.1 steps 5 and 11 (printed p. 20).
 //!
 //! API:
-//!   `RoundPoly`                        one round's message: [g(0), ..., g(ell)]
+//!   `RoundPoly`                        one round's message: [g(0), g(2), ..., g(ell)]
 //!   `ProductSum`                       the summand: prod(plus) - prod(minus), with the four
 //!                                      methods the prover asks it (remaining_vars, round_sum,
 //!                                      value, bind)
@@ -188,7 +189,7 @@ impl ProductSum {
     }
 
     /// `g_i(alpha)`: the sum over the remaining cube with the current variable fixed to `alpha`.
-    /// Called `ell + 1` times per round; `round_samples` is the one-pass form used by the prover.
+    /// The per-point form; `round_samples` is the one-pass form the prover uses.
     pub fn round_sum(&self, alpha: F) -> F {
         let half = self.len() / 2;
         assert!(half >= 1, "round_sum needs at least one variable left");
@@ -203,15 +204,15 @@ impl ProductSum {
         acc
     }
 
-    /// `g_i(0), g_i(1), ..., g_i(ell)`: what `round_sum` returns for each sample point, in one
-    /// traversal of the table instead of `ell + 1` of them.
+    /// `g_i(0), g_i(2), ..., g_i(ell)`: the message's `ell` values, with `g(1)` skipped, in one
+    /// traversal of the table instead of one per point.
     ///
     /// The values are the same by construction. Each factor is multilinear, so its value at `alpha`
     /// is `low + alpha * (high - low)`; for `alpha >= 2` that is the previous sample plus the same
     /// difference, so the interpolation multiply becomes an addition. The difference is the memory
-    /// traffic: a round now reads each factor table once, where `round_sum` read it `ell + 1` times.
-    /// This is what the sum-check spends most of its time on -- see the measurement recorded in
-    /// `docs/notes/2026-12-03-why-upstream-is-faster.md`.
+    /// traffic: a round now reads each factor table once, where the per-point form reads it once
+    /// per sample. This is what the sum-check spends most of its time on -- see the measurement
+    /// recorded in `docs/notes/2026-12-03-why-upstream-is-faster.md`.
     pub fn round_samples(&self, ell: usize) -> Vec<F> {
         // The two degrees the protocol uses get a fixed-size path: an `ell`-element array unrolls the
         // sample loop and removes the bounds checks a `Vec` buffer keeps. Anything else falls back to
@@ -239,7 +240,7 @@ impl ProductSum {
         vals
     }
 
-    /// The fixed-size per-round accumulation: one traversal, `D + 1` running sums, no heap buffer.
+    /// The fixed-size per-round accumulation: one traversal, `D` running sums, no heap buffer.
     fn round_samples_fixed<const D: usize>(&self) -> [F; D] {
         let half = self.len() / 2;
         assert!(half >= 1, "round_samples needs at least one variable left");

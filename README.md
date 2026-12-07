@@ -78,7 +78,7 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 2. **公共块检查**花掉第二次求值证明：`2^20` 时 +1,280 B（约占证明 3%），时间几乎为零。
 3. **未实现 §8 零知识机构**（盲化、知识证明），因此证明比上游 NIZK 小：立方体相等时 22,268 对 30,528 B（27%）。补回来要多少在 `docs/zk-gap.md` 计价：论文的 §8 变换使证明者约 ×8、证明约 ×3；本机实测证明者约 6.4x（`2^20` 时约 25 s）。
 4. **两个与安全相关的选择构成其余差距**（`docs/divergences.md` 第 3、4 条）：预计算生成元表上的变时 MSM，以及本 crate 自有的 4x64 Montgomery 域算术（每次乘法 14.6 ns，对 dalek 的 66.5）。每条都记录了必须回退的条件。它们与"求值表只建一次、双方共享"一起，也是验证者最终比上游**快**的原因（222 对 326 ms）。
-5. `2^20` 时证明者各阶段（与 2026-12-03 UTC+8 那一行并列）：`commit` 2.88 s（74%），sum-check #1 0.48 s（12%），`v_abc` 0.07 s，sum-check #2 0.31 s（8%），两次求值论证 0.16 s。走到这里是 2026-12-03 的七项改动（拒绝检查一项次日又改），每项一页（`docs/notes/2026-12-03-*.md`）：①承诺改用 dalek 变时多标量例程——一次 MSM 代替 1,024 行逐行点乘；②每个 sum-check 轮一次遍历——该轮所需的 ℓ+1 个采样值（含 g(1)；它不上线，验证者按 g(0)+g(1)=e 重建）一趟读完；③共享求值表——eq 表只建一次、各步复用；④`eq~(tau, .)` 从 `G` 提出——成为公共因子，不再逐被加项重算；⑤变时 MSM——用常数时间点乘换速度；⑥拒绝检查不再单独全表遍历——12-03 改读第 1 轮样本，次日 g(1) 下线后改为逐行核对 `rows_hold`（`2^20` 时 12 ms，替代旧全扫的 611 ms）；⑦域重写——自研 4x64 Montgomery 算术替换 dalek 的 `Scalar`。
+5. `2^20` 时证明者各阶段（与 2026-12-03 UTC+8 那一行并列）：`commit` 2.88 s（74%），sum-check #1 0.48 s（12%），`v_abc` 0.07 s，sum-check #2 0.31 s（8%），两次求值论证 0.16 s。走到这里是 2026-12-03 的七项改动（拒绝检查一项次日又改），每项一页（`docs/notes/2026-12-03-*.md`）：①承诺改用 dalek 变时多标量例程——一次 MSM 代替 1,024 行逐行点乘；②每个 sum-check 轮一次遍历——消息所需的 ℓ 个值（g(0)、g(2)、…、g(ℓ)）一趟读完；g(1) 证明者根本不计算，验证者按 g(0)+g(1)=e 重建；③共享求值表——eq 表只建一次、各步复用；④`eq~(tau, .)` 从 `G` 提出——成为公共因子，不再逐被加项重算；⑤变时 MSM——用常数时间点乘换速度；⑥拒绝检查不再单独全表遍历——12-03 改读第 1 轮样本，次日 g(1) 下线后改为逐行核对 `rows_hold`（`2^20` 时 12 ms，替代旧全扫的 611 ms）；⑦域重写——自研 4x64 Montgomery 算术替换 dalek 的 `Scalar`。
 
 ### 与对照工程的重叠
 
@@ -366,9 +366,9 @@ adds, and it is out of scope here (`docs/scope.md`). The remaining differences:
    arguments 0.16 s. Getting there took the seven 2026-12-03 changes, one page each in
    `docs/notes/2026-12-03-*.md` (the refusal check was revised again the next day):
    (i) the commitment moves to dalek's vartime multiscalar routine -- one MSM instead of
-   1,024 row-by-row scalar products; (ii) one traversal per sum-check round -- the ell+1
-   samples the round needs, g(1) included (the wire omits it; the verifier rebuilds it from
-   g(0)+g(1)=e), computed in a single pass; (iii) shared evaluation tables -- one eq table
+   1,024 row-by-row scalar products; (ii) one traversal per sum-check round -- the ell
+   values the message carries, g(0), g(2), ..., g(ell), accumulated in a single pass (g(1)
+   is never computed by the prover: the verifier rebuilds it from g(0)+g(1)=e); (iii) shared evaluation tables -- one eq table
    built once and reused by every step; (iv) `eq~(tau, .)` factored out of `G` -- a common
    factor, no longer recomputed per summand; (v) vartime MSM -- constant-time scalar
    multiplication traded for speed; (vi) the refusal check stops paying a full-table sweep --
