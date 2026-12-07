@@ -155,14 +155,17 @@ fn row(label: &str, num_io: usize, w_len: usize, runs: usize) {
 fn the_two_boundaries() {
     // A debug build measures 2^10 and says so; it must not refuse, because an editor's "run this test"
     // passes `--include-ignored` without `--release` (`docs/acceptance.md`).
+    // `BOUNDARY_SCALE` overrides the scale: a release build with `BOUNDARY_SCALE=10` measures the
+    // cheap scale with release timings, which is how the README's 2^10 rows were produced.
     let debug = cfg!(debug_assertions);
-    let s = if debug { 10 } else { 18 };
+    let s = std::env::var("BOUNDARY_SCALE")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(if debug { 10 } else { 18 });
     let runs = if debug { 1 } else { 3 };
     let base = 1usize << s;
     if debug {
-        println!(
-            "smoke run: debug build, |w| around 2^{s} and one run instead of |w| = 2^18 and three."
-        );
+        println!("smoke run: debug build, |w| around 2^{s}, one run per row.");
     }
     println!(
         "Z = (io, 1, w), m = |Z| = 2^s. Under the paper's Section 5.1 WLOG (|w| = |io| + 1, a power of two) both layouts commit |Z| = 2|w| and nothing gets padded; these experiments break the WLOG one entry at a time -- ours pads the public block to 2^l, upstream pads the witness to 2^t (t = ceil(log2 |w|)), so |Z| = next_pow2(2^l + |w|) here and 2 * 2^t there."

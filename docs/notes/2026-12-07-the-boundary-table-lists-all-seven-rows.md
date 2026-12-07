@@ -20,6 +20,7 @@ Files touched:
 | File | Change |
 |---|---|
 | `README.md` | boundary table 4 -> 7 rows, dated 2026-12-07; prose re-anchored to circuit labels instead of row numbers |
+| `difftest/tests/boundary.rs` | `BOUNDARY_SCALE` override so a release build can measure the cheap scale |
 | `docs/notes/README.md` | index row |
 | `SPARTAN_PLAN.md` | §6 file count and note tally |
 
@@ -28,8 +29,10 @@ Same day addition: the README's command list had only the boundary test's 2^10 s
 `numbers.rs` whose release form is listed. The Running section now lists the 2^18 command
 next to the other `--full` components, labeled as not part of `--full`.
 
-Second same-day addition: the 2^10 smoke rows joined the README, and the two scales were then
-merged into one 14-row table with a scale column, as the published form: the 2^18 rows keep
-their release times, the 2^10 rows carry -- in the prover column because a debug build's
-unoptimized times would sit next to release numbers and invite wrong comparisons. The flips
-and the proof sizes are what the smaller scale is there to show.
+Second same-day addition: the 2^10 smoke rows joined the README, and the two scales were
+merged into one 14-row table with a scale column, as the published form. The prover column is
+now complete: rather than publish the debug smoke's unoptimized times, `boundary.rs` gained a
+`BOUNDARY_SCALE` override (release + `BOUNDARY_SCALE=10`, median of three / one run, under a
+second), so both halves of the table carry release timings measured the same way. The flips
+hold with the same ratios at 2^10 (7 to 13 ms at `io = 4` while upstream stays at 12 ms, and
+upstream's own 12 to 19 ms at `w = 2^10 + 1`).

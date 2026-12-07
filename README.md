@@ -75,11 +75,12 @@ labeled).
 
 **Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8; the
 `2^18` rows are release, median of three for this crate and one run for upstream; the `2^10`
-rows are the same test's debug smoke form, one run per row, whose unoptimized times are not
-shown). Both implementations run the same circuit; they differ only in what each pads, and the
-cubes follow. The paper's counts `|io|` and `|w|`, and upstream's total `|Z|`, are spelled
-without the bars inside the table -- a literal pipe character in a cell is what splits the row
-in renderers that do not honour code spans -- but they are the same quantities:
+rows are the same experiments at the cheap scale, measured the same way through the
+`BOUNDARY_SCALE=10` override). Both implementations run the same circuit; they differ only in
+what each pads, and the cubes follow. The paper's counts `|io|` and `|w|`, and upstream's
+total `|Z|`, are spelled without the bars inside the table -- a literal pipe character in a
+cell is what splits the row in renderers that do not honour code spans -- but they are the
+same quantities:
 
 | scale | circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
 |---|---|---|---|---|---|
@@ -90,13 +91,13 @@ in renderers that do not honour code spans -- but they are the same quantities:
 | 2^18 | io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,021 / 872 ms | 22,268 / 30,528 B |
 | 2^18 | io = 1, w = 2^18 | 2^19 | 2^19 | 2,033 / 871 ms | 22,268 / 30,528 B |
 | 2^18 | io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,022 / 1,587 ms | 22,268 / 31,280 B |
-| 2^10 | io = 2, w = 2^10 - 4 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
-| 2^10 | io = 3, w = 2^10 - 4 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
-| 2^10 | io = 4, w = 2^10 - 4 | 2^11 (block pad doubles the cube) | 2^11 | -- | 4,540 / 9,408 B |
-| 2^10 | io = 1, w = 2^10 - 2 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
-| 2^10 | io = 1, w = 2^10 - 1 | 2^11 | 2^11 | -- | 4,540 / 9,408 B |
-| 2^10 | io = 1, w = 2^10 | 2^11 | 2^11 | -- | 4,540 / 9,408 B |
-| 2^10 | io = 1, w = 2^10 + 1 | 2^11 | 2^12 | -- | 4,540 / 10,160 B |
+| 2^10 | io = 2, w = 2^10 - 4 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 3, w = 2^10 - 4 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 4, w = 2^10 - 4 | 2^11 (block pad doubles the cube) | 2^11 | 13 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 2 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 1 | 2^11 | 2^11 | 14 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 | 2^11 | 2^11 | 13 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 + 1 | 2^11 | 2^12 | 14 / 19 ms | 4,540 / 10,160 B |
 
 Read the pairs as before/after, at either scale. Growing `io` moves only this crate: upstream
 never looks at the public side, so its total stays put across each scale's first three rows
@@ -105,9 +106,11 @@ while the block pad doubles our cube at `io = 4`. Growing `w` moves both, one en
 row: 2,021 against 872 ms) and one entry inside the boundary, its cube is half and the prover
 is only **+14%** (the `w = 2^18 - 2` row: 994 against 875 ms). The two layouts charge their
 factor of two at circuits one entry apart (`2^18 - 1` here, `2^18 + 1` upstream) -- that offset
-is the public block's two slots. The `2^10` rows are the debug command in Running (about 27 s),
-there to show that the flips and the proof sizes are the same pattern at a cheap scale. The
-2026-12-05 run of the same table, with the two experiments written out:
+is the public block's two slots. The same ratios hold at `2^10`: the block pad at `io = 4`
+costs 1.9x (7 to 13 ms) while upstream stays at 12 ms, and upstream's own doubling at
+`w = 2^10 + 1` costs it 12 to 19 ms. The debug smoke form of the same test prints the pattern
+in about 27 s without release timings (Running). The 2026-12-05 run of the same table, with
+the two experiments written out:
 `docs/notes/2026-12-05-what-a-boundary-costs.md`.
 
 **Why the differences are what they are:**
@@ -259,6 +262,9 @@ cargo test --manifest-path difftest/Cargo.toml --release       # the differentia
 
 # The published 2^18 boundary table (the Cost section's rows; about 65 s, not part of --full)
 cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+
+# The 2^10 rows of the same table (release timings at the cheap scale, under a second)
+BOUNDARY_SCALE=10 cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
 
 # Property tests: a random instance must verify, a flipped bit must not, the parser must be total
 cargo test --test properties
