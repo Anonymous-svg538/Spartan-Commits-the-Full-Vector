@@ -18,4 +18,12 @@ survivor found: the Overlap section's label "Reference implementation:" (capital
 the same line) had escaped the earlier case-sensitive grep. It is now "Comparison baseline:"
 and a case-insensitive grep returns zero.
 
+Correction, same day: glosses (ii)/(vi) said more than the code does. g(1) is still computed
+by the prover (one of the ell+1 samples) but is not on the wire since 12-04 -- the verifier
+rebuilds it from g(0)+g(1)=e. And the refusal check described as "read from round 1's
+samples" was the 12-03 state; since 12-04 it is the rows check (`rows_hold`, 12 ms at 2^20
+against the old sweep's 611 ms). Both glosses now say the full sequence, and the stale
+`protocol.rs` comment that still described the round-1 reading was rewritten to the rows
+check.
+
 Files touched: `README.md` (both versions), `docs/notes/README.md`, `SPARTAN_PLAN.md` §6.
