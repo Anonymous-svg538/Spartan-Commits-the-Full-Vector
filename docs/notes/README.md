@@ -163,6 +163,7 @@ it explains.
 | `2026-12-07-the-cost-section-shows-all-four-scales.md` | the Cost section gains the 2^14..2^20 scaling table from benches/snark.rs (one run per size, 2026-12-07); the boundary table stays at one scale because the asymmetry is scale-invariant |
 | `2026-12-07-the-paper-has-forty-pages.md` | The ePrint PDF is 40 physical pages, not 41: the 41 was a phantom empty page from pdftotext's trailing form feed; pypdf counts 40 and the linked PDF is byte-identical to the anchored copy |
 | `2026-12-07-the-public-page-audit.md` | The page checked as a stranger sees it: remote equals local byte for byte; the release tag moved off a commit whose archive still held testdata/; README test counts corrected (182 total, 178 pass, 4 ignored); History section states the real timeline |
+| `2026-12-07-the-readme-is-bilingual.md` | The README now leads with a full Chinese version and keeps the English original below; any future README edit updates both in the same round |
 | `2026-12-07-the-readme-names-its-tools.md` | the README's Acknowledgments names the drafting tools (Hermes agent, DeepSeek) and the contributor list keeps one name -- disclosure in the README, authorship in git |
 | `2026-12-07-the-readme-speaks-to-strangers.md` | the rework the earlier notes only touched: divergence section up front with the traded-restriction framing, the dated Cost tables and five reasons, NIARK in the first line, Status in checkable claims, pipe-free cells, inline UTC+8, and the cubic `write` mode |
 

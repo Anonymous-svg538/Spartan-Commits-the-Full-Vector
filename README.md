@@ -1,5 +1,228 @@
 # Spartan V1
 
+> **This README is bilingual: the Chinese version comes first, the English original follows below.**
+> 本 README 为双语：中文版在前，英文原文在后。
+
+## 中文版
+
+Spartan **基础协议**（定理 5.1）的从论文出发的重新实现：R1CS 编码 → 两次 sum-check → 多项式承诺 → Fiat-Shamir。
+
+> **这里产生的证明不满足零知识性。** 轮多项式与若干打开值都是见证的线性泛函，重复观察即可恢复 `w`。缺的是什么、补在哪里、代价多大：见 `docs/zk-gap.md`。
+
+依据：*Spartan: Efficient and General-Purpose zkSNARKs without Trusted Setup*，[论文](https://eprint.iacr.org/2019/550.pdf)（ePrint 2019/550 / CRYPTO 2020），定理 4.1 + 定理 5.1 + 定理 A.1。参考实现：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。
+
+经 Fiat-Shamir 变换后，这是一个**非交互论证（NIARK）**：不是 NIZK（§8 零知识变换未实现），也不是 SNARK（§6 的次线性验证未实现——本验证者是 `O(n)`）。论文对"只差一次变换"的那个变体的称呼是 SpartanNIZK；那次变换的代价在 `docs/zk-gap.md` 里计价。
+
+### 与论文唯一的一处主动偏离
+
+论文承诺 `w~`——仅见证部分的多线性延拓——前提是不失一般性假设 `|w| = |io| + 1`（第 5.1 节），验证者再用闭式重建赋值的延拓：
+
+```
+Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
+```
+
+**本 crate 把整个 `Z = (io, 1, w)` 作为一个 `m = 2^s` 项的向量来承诺**——公共块 `(io, 1)` 先补零到 2 的幂，`m` 再取下一个 2 的幂。没有任何东西需要重建，因此闭式被**公共块检查**取代：验证者在 transcript 选定的、前导坐标为零的点上求值承诺向量，并经第二次求值证明与自己持有的 `(io, 1)` 的延拓比较。
+
+动机是解除论文对见证长度的限制：论文的布局要求 `|w| <= m/2`，于是 `2^20` 个见证在那边会被逼到 `m = 2^21`，且每个夹具都必须虚构一个 `m/2` 大小的公共块；本布局让 `m` 跟随电路本身（`|w| = 2^20 - 16` 时仍是 `m = 2^20`）。代价是用一个限制换另一个限制，外加一步：承诺覆盖 `m` 项而非 `m/2`；公共块检查是第二次求值证明（`2^20` 时 +1,280 B）；公共块本身必须是 2 的幂——这是论文没有的、对 `|io|` 的约束，`k/|F|` 可靠性项（`k = log2(|io| + 1)`）正由此而来。完整账目：`docs/divergences.md` 第 1 条。
+
+### 成本：本实现 vs 论文 vs 上游
+
+下列数字均为同机、release、单线程、`-C target-cpu=native`（CPU 型号见"环境"）。每行都带日期与 harness；出处规则是 `docs/acceptance.md`。
+
+**`2^20` 实例**（2026-12-06 UTC+8，`tests/numbers.rs`，五次中位数）：
+
+| | 证明 | 证明者 | 验证者 |
+|---|---|---|---|
+| 本 crate | **38,820 B**（0.79x） | **4,004 ms** `[3,919, 4,029]`（0.89x） | **215 ms** `[215, 221]`（0.59x） |
+| 论文（图 7-8） | 48 KB | 4.5 s | -- |
+
+同机 `2^20` 下对 `microsoft/Spartan`（difftest 跑）：证明者 4,162 vs 3,258 ms（**1.3x**），验证者 222 vs 326 ms（**0.7x**）。
+
+**同一管线在四个规模**（`benches/snark.rs`，2026-12-07 UTC+8，每个规模一次、无预热——这是对标论文图 7/8 的单次测量，不是中位数）：
+
+| m | Hyrax 布局 | 证明者 | 验证者 | 证明 | 每项字节 |
+|---|---|---|---|---|---|
+| 2^14 | 128 x 128 | 70 ms | 13 ms | 8,372 B | 0.51 |
+| 2^16 | 256 x 256 | 260 ms | 30 ms | 13,060 B | 0.20 |
+| 2^18 | 512 x 512 | 993 ms | 75 ms | 21,844 B | 0.08 |
+| 2^20 | 1024 x 1024 | 3.86 s | 212 ms | 38,820 B | 0.04 |
+
+"每项字节"是证明大小除以承诺长度（`m`），即承诺被更多项摊薄时缩小的那一列。`2^20` 行与上表的中位数互相印证（38,820 B；3.86 s 对五次中位数 4,004 ms——harness 不同，各自标注）。
+
+**两种布局分道扬镳之处**（`difftest/tests/boundary.rs`，2026-12-07 UTC+8；`2^18` 行是 release 档，本 crate 三次中位数、上游一次；`2^10` 行是同一组实验在廉价规模上、经 `BOUNDARY_SCALE=10` 覆盖开关以同样方式测得）。两个实现跑同一个电路；差别只在各自补零什么，立方体随之而定。论文的计数 `|io|` 与 `|w|`、上游的总长 `|Z|`，在表内省去竖线拼写——单元格里出现字面竖线会在不认代码段的渲染器里把行拆开——但它们是同一个量：
+
+| 规模 | 电路 | 本 crate `m` | 上游总长 | 证明者，本 / 上游 | 证明，本 / 上游 |
+|---|---|---|---|---|---|
+| 2^18 | io = 2, w = 2^18 - 4 | 2^18 | 2^19 | 995 / 904 ms | 21,844 / 30,528 B |
+| 2^18 | io = 3, w = 2^18 - 4 | 2^18 | 2^19 | 994 / 886 ms | 21,844 / 30,528 B |
+| 2^18 | io = 4, w = 2^18 - 4 | 2^19（块补零使立方体翻倍） | 2^19 | 2,047 / 882 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 994 / 875 ms | 21,844 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,021 / 872 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 | 2^19 | 2^19 | 2,033 / 871 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,022 / 1,587 ms | 22,268 / 31,280 B |
+| 2^10 | io = 2, w = 2^10 - 4 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 3, w = 2^10 - 4 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 4, w = 2^10 - 4 | 2^11（块补零使立方体翻倍） | 2^11 | 13 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 2 | 2^10 | 2^11 | 7 / 12 ms | 4,116 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 1 | 2^11 | 2^11 | 14 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 | 2^11 | 2^11 | 13 / 12 ms | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 + 1 | 2^11 | 2^12 | 14 / 19 ms | 4,540 / 10,160 B |
+
+把每一对当"前/后"读，任一规模皆然。增大 `io` 只推动本 crate：上游从不看公开侧，所以每个规模前三行它的总长不动，而块补零在 `io = 4` 处把我们的立方体翻倍。增大 `w` 则双方都动，只差一个条目。在 `2^18`（release），立方体相等意味着本 crate 的证明者慢 **2.3x**（`w = 2^18 - 1` 行：2,021 对 872 ms）；紧贴边界内侧时立方体减半、证明者只慢 **+14%**（`w = 2^18 - 2` 行：994 对 875 ms）。两种布局在只差一个条目的电路上各自收取 2 倍（此处 `2^18 - 1`，上游 `2^18 + 1`）——那一个偏移正是公共块的两个槽位。`2^10` 上比值相同：`io = 4` 处块补零代价 1.9x（7 到 13 ms）而上游停在 12 ms；`w = 2^10 + 1` 处上游自己的翻倍花掉 12 到 19 ms。同一测试的 debug 烟测形式约 27 秒打印同一图案、不带 release 计时（见"运行命令"）。同表的 2026-12-05 一轮与两组实验的完整记录：`docs/notes/2026-12-05-what-a-boundary-costs.md`。
+
+**差异为何如此：**
+
+上面的对比在一个重要意义上同类：**双方都没有实现论文的 §6 计算承诺**，因此两个验证者都要读整个实例、两个验证时间都是线性的——这就是为什么它们是几百毫秒而不是微秒，也是表格止步于论文 SpartanNIZK 档的原因。次线性的 SpartanSNARK 档是 §6 添加的，此处不在范围（`docs/scope.md`）。其余差异：
+
+1. **承诺布局**（即上面那处偏离）。立方体相等时本 crate 承诺 `m` 项、论文形态承诺 `m/2` 项，而承诺约占证明者四分之三——于是贵一倍。这就是第 2 行的 2.3x；其镜像在第 3 行：布局让立方体减半，只剩 +14%。
+2. **公共块检查**花掉第二次求值证明：`2^20` 时 +1,280 B（约占证明 3%），时间几乎为零。
+3. **未实现 §8 零知识机构**（盲化、知识证明），因此证明比上游 NIZK 小：立方体相等时 22,268 对 30,528 B（27%）。补回来要多少在 `docs/zk-gap.md` 计价：论文的 §8 变换使证明者约 ×8、证明约 ×3；本机实测证明者约 6.4x（`2^20` 时约 25 s）。
+4. **两个与安全相关的选择构成其余差距**（`docs/divergences.md` 第 3、4 条）：预计算生成元表上的变时 MSM，以及本 crate 自有的 4x64 域算术（每次乘法 14.6 ns，对 dalek 的 66.5）。每条都记录了必须回退的条件。它们与"求值表只建一次、双方共享"一起，也是验证者最终比上游**快**的原因（222 对 326 ms）。
+5. `2^20` 时证明者各阶段（与 2026-12-03 UTC+8 那一行并列）：`commit` 2.88 s（74%），sum-check #1 0.48 s（12%），`v_abc` 0.07 s，sum-check #2 0.31 s（8%），两次求值论证 0.16 s。走到这里是 2026-12-03 的七项改动（承诺改用 dalek 多标量例程、每个 sum-check 轮一次遍历、共享求值表、`eq~(tau, .)` 从 `G` 提出、变时 MSM、拒绝检查改读第 1 轮样本、域重写）——每项一页，见 `docs/notes/2026-12-03-*.md`。
+
+### 与参考实现的重叠
+
+本 crate 依论文而非代码写成，重叠是实测而非声称：注释与连续两行均无双方共有；3,290 行非平凡代码中 15 行重合（`pub fn len(&self) -> usize`、`use core::ops::...`）；标识符改名后最长的相同 token 串是 29 个 token——约三行——出现在两处：定义 2.2 的行谓词（`all rows: az[i] * bz[i] == cz[i]`）与 `eq` 表倍增循环。两者都是定义的自然转写，属于重新实现已发表算法无法避免的结构性相似。参考实现的 `§8` 零知识层与其 merlin transcript 未在此重现，其余每一处偏离都记录在 `docs/divergences.md`。
+
+参考实现：[`microsoft/Spartan`](https://github.com/microsoft/Spartan)（MIT）。`difftest/` 在锁定的修订 `d62b961` 上把该 crate 与本 crate 并排运行，比对接受/拒绝判定与同机计时。
+
+### 试用
+
+在仓库根目录、装有 Rust 工具链（`rustup`，版本由 `rust-toolchain.toml` 锁定）：
+
+```bash
+cargo test
+```
+
+首次运行会下载三个直接依赖（约 25 MB、约 10 s），此后全部离线。全部 13 个测试目标全绿——182 个测试，178 个通过、4 个忽略：`2^20` 测量（release 约 25 s；debug 构建只跑一次 `2^12` 并明说，因为 `2^20` 五个证明在那边要约 40 分钟）、黄金摘要再生成器（`-- --ignored regenerate --nocapture` 打印值而非校验）、fuzz 种子写入器、以及与被替换算术对标的域微基准。默认运行里 `tests/golden.rs` 约占 5 s，因为它产出三个真实证明；这是钉住字节的代价。
+
+```bash
+cargo test -- --list --ignored     # 只看它是什么，不运行
+```
+
+无配置、无密钥、无数据文件：干净克隆加 `cargo test` 就是全部准备。
+
+### 状态
+
+已完成，以下述陌生人可核对的陈述而非绿色徽章呈现：
+
+- **单元与对抗覆盖。** 每个模块有单元测试；对抗用例包括截断、非规范编码、形状混淆、重放、64 位翻转扫描、代数变换（放缩的证明、平移的承诺、对调的求值证明、同度数轮重排）、公共块篡改、生成实例上的性质检验、以及一个能抵达第二个 sum-check 最终比较的撒谎证明者。
+- **与参考实现一致。** 同一电路在锁定修订上对 `microsoft/Spartan` 运行，判定在本机与工具链上比对（上游 API 不暴露其中一种比较）。
+- **解析器的覆盖率引导模糊测试。** 121 秒 864,031 次执行（2026-12-06 UTC+8）：无崩溃、无超时、无内存耗尽。
+- **实测数字**（2026-12-06 UTC+8）：证明 0.79x 论文、证明者 0.89x、验证者 0.59x——三项都在界内。
+
+`python scripts/check.py --full` 重跑以上全部（约 3.5 分钟）；快速门禁约 25 秒。
+
+### 历史
+
+本实现自 2026-11-16 起以本地项目形式开发、当时无版本控制；git 于 2026-12-05 启用，此前的工作作为一个初始导入进入仓库，仓库于 2026-12-07 发布——因此提交历史与 `docs/notes/` 里记录的时间线不对应。本文所有日期均为 UTC+8，即本机本地时间。
+
+### 本实现不做什么
+
+- **不零知识。** v1 是非 ZK 内核；三处泄露点及其代价在 `docs/zk-gap.md`。
+- **无 §6 计算承诺**，因此验证对陈述是线性的（`O(n)`，`2^20` 时 215 ms）而非多重对数。这就是本档与论文完整 SNARK 的差距。
+- **无 §7 SPARK**（数据并行与 RAM 证明），也**无 §8 零知识变换**。
+- **无 CLI、无实例文件格式。** 库接收 Rust 值；唯一的文件读取器在 `examples/cubic.rs`，刻意放在 crate 之外。
+- **未经第三方审计。** 论文自己的数字来自与本机不同的硬件，因此 2x 容差是跨机对比而非同类对比；"成本"一节里与上游的同机对比才是同类部分。
+
+### 环境
+
+- Windows 11 + git-bash；`rustc` / `cargo` 经 `rust-toolchain.toml` **锁定到 1.98.0**（锁定而非浮动 `stable`，使基准数字跨会话可比）
+- 基准必须单线程运行（crate 不产生线程、无多核 feature）
+- `.cargo/config.toml` 设 `-C target-cpu=native`，与参考实现一致；发布任何数字都要附 CPU 型号（本机：AMD Ryzen 7 9700X）。
+
+### 运行命令
+
+只需 Rust 工具链：首次构建下载三个直接依赖（`curve25519-dalek 4.1.3`、`rand 0.8.8`、`sha3 0.10.8`；共 18 个 crate、约 25 MB 缓存，正常连接约 10 s）。版本与校验和由提交的 `Cargo.lock` 锁定，下载可复现。离线机器：在联网机器上跑一次 `cargo vendor <dir>` 并让 `.cargo/config.toml` 指向它；镜像（`[source.crates-io] replace-with = ...`）同样可行，是防火墙后的常见做法。
+
+```bash
+# 一切必须成立的东西，失败最快的先跑：fmt、clippy、doc、测试、基准——
+# 基准带断言，而 `cargo test` 从不编译它们。
+python scripts/check.py          # 约 25 秒
+
+# 同上再加数字与差分层（约 3.5 分钟）
+python scripts/check.py --full
+
+# 可运行的演示：论文的三次电路，内置或写入再从两个文本文件读回
+cargo run --release --example cubic
+cargo run --release --example cubic -- write instance.txt witness.txt
+cargo run --release --example cubic -- instance.txt witness.txt
+
+# --full 跑的东西，逐条分开，如果你想单独跑
+python scripts/mutate.py                                       # 套件能否发现单行 bug？
+cargo test --release --test numbers -- --ignored --nocapture   # 2^20 那一行，5 次
+cargo bench --bench snark                                      # 规模表，2^14 ... 2^20
+cargo test --manifest-path difftest/Cargo.toml --release       # 差分层
+
+# 已发布的 2^18 边界表（"成本"一节的各行；约 65 秒，不在 --full 内）
+cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+
+# 同表的 2^10 各行（廉价规模上的 release 计时，一秒内）
+BOUNDARY_SCALE=10 cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+
+# 性质检验：随机实例必须通过，翻转一位必须不通过，解析器必须是全函数
+cargo test --test properties
+
+# 每个 #[ignore] 测试最便宜（debug/烟测）的形式；release 形式写在 ignore 字符串里
+cargo test --test numbers -- --ignored --nocapture                                   # 2^12 烟测，一个证明
+cargo test --test golden regenerate -- --ignored --nocapture                         # 打印摘要
+cargo test --test properties write_fuzz_seed -- --ignored                            # 重写 fuzz 种子
+cargo test --lib speed_against_the_field_it_replaced -- --ignored --nocapture      # 域微基准
+cargo test --manifest-path difftest/Cargo.toml --test boundary -- --ignored --nocapture  # 2^10 烟测，一次
+cargo test --manifest-path difftest/Cargo.toml --test diff -- --ignored --nocapture      # 2^15，约 37 秒
+
+# 解析器的覆盖率引导模糊测试（在 fuzz/ 下，nightly；还需要地址消毒器运行时）
+cargo +nightly fuzz run parse -- -dict=parse.dict -max_total_time=300
+```
+
+fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运行。`fuzz/corpus/parse/honest-2^3` 是由 `cargo test --test properties write_fuzz_seed -- --ignored` 产出的种子，线格式变更后重新生成——陈旧种子是 harness 第一个拒绝的东西，因为它断言判定与出处一致（只允许那一个字节串被接受）。其余 49 个语料条目是 2026-12-06（UTC+8）一役的最小化输出（见审计）：它们解析或被拒绝、无一被接受，使未来的运行从覆盖而不是单一种子起步。在 Windows 主机上缺 LLVM ASAN 运行时会导致链接失败（`LNK1104: clang_rt.asan_dynamic_runtime_thunk`）；目标在 WSL 或 Linux 主机上运行，那里 `cargo +nightly fuzz run parse` 无需额外参数。2026-12-06（UTC+8）一役是 WSL Ubuntu 22.04（nightly、cargo-fuzz 0.13.2、ASAN）：121 秒 864,031 次执行，无崩溃、超时或 OOM。
+
+### 模块 → 论文对照
+
+每个模块带一个 `PAPER_REF` 常量，指明其章节与印刷页。
+
+| 模块 | 论文位置 |
+|---|---|
+| `field` | §2.1（p. 8）；库选择在 §9（p. 32） |
+| `group` | §2.2、§2.4（pp. 9-12） |
+| `transcript` | §5.2 收尾段（p. 22）、§8（p. 31） |
+| `sumcheck`（含轮多项式） | §3（pp. 12-15）、图 3（p. 13）、§5.1 第 5 与 11 步（p. 20） |
+| `mle` | §2.3（p. 10）、§7.2.3 优化 4（p. 30） |
+| `r1cs` | 定义 2.1（p. 8）、§5.1 第 16 步（p. 20） |
+| `encoding` | 定理 4.1（p. 16）、§4、引理 5.1（p. 19） |
+| `protocol` | §5.1（pp. 18-21）、§5.2（p. 22）、§8（p. 31） |
+| `proof` | §5.1（pp. 20-21）、§5.2（p. 22）——对象与其字节格式 |
+| `errors` | — |
+| `pcs/{toy,hyrax}` | 定义 2.10（p. 11）、§2.4、[103] Hyrax |
+
+页码是 ePrint PDF 的印刷页脚（40 页）。两个容易弄错的锚点值得一提：引理 A.1（连同 `(6 log m + 1)/|F|` 界）在 **p. 40**，协议第 5-17 步在 **p. 20**。
+
+布局刻意小于参考实现：`sparse_mlpoly` 与 `product_tree`（合计 2,153 行）只服务 §7、未镜像；`timer`、`math`、`random` 由 std / `rand` 覆盖。原 `unipoly` 并入 `sumcheck`，`r1csproof` + `nizk` 并入 `protocol`——证明对象与其字节格式拆出为 `proof`，因为其中没有一行是协议逻辑。
+
+### 文档
+
+- `docs/scope.md` — 范围、明确的非目标、依赖政策、**哪些是我们的、哪些是库提供的**、止损线
+- `docs/acceptance.md` — 四层验收、数字阈值、每个发布数字必须满足的出处规则
+- `docs/zk-gap.md` — 三处泄露点、两个插入点
+- `docs/divergences.md` — 实现刻意偏离论文之处，以及替代论文免费获得的那条性质的是什么
+- `docs/notes/` — 每坑一页，索引在 `docs/notes/README.md`
+
+### 依赖政策（摘要）
+
+主 crate 恰好依赖三个 crate，全在白名单内：`curve25519-dalek`（域 + 群）、`rand`（RNG）、`sha3`（transcript 的哈希）。主 crate **禁止**依赖任何已实现 sum-check 或 R1CS 证明系统的 crate。差分测试所用的参考实现在独立的 `difftest/` crate 中（锁定 `d62b961`）。
+
+### 致谢
+
+本实现、笔记与审计在 Hermes agent 框架（运行 DeepSeek 模型）协助下起草；每个设计决定与每个发布数字都经作者核验。
+
+### 许可证
+
+MIT。见 `LICENSE`。
+
+---
+
+## English version
+
 A from-the-paper reimplementation of Spartan's **base protocol** (Theorem 5.1):
 R1CS encoding -> two sum-check invocations -> polynomial commitment -> Fiat-Shamir.
 
