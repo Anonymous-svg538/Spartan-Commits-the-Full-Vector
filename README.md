@@ -58,6 +58,21 @@ in Environment). Each row carries its date and its harness; the provenance rule 
 Against `microsoft/Spartan` at `2^20` on this machine (the difftest run):
 prover 4,162 vs 3,258 ms (**1.3x**), verifier 222 vs 326 ms (**0.7x**).
 
+**The same pipeline at four scales** (`benches/snark.rs`, 2026-12-07 UTC+8, one run per size, no
+warm-up -- single measurements for the paper's Fig. 7/8 comparison, not medians):
+
+| m | Hyrax layout | prover | verifier | proof | bytes per entry |
+|---|---|---|---|---|---|
+| 2^14 | 128 x 128 | 70 ms | 13 ms | 8,372 B | 0.51 |
+| 2^16 | 256 x 256 | 260 ms | 30 ms | 13,060 B | 0.20 |
+| 2^18 | 512 x 512 | 993 ms | 75 ms | 21,844 B | 0.08 |
+| 2^20 | 1024 x 1024 | 3.86 s | 212 ms | 38,820 B | 0.04 |
+
+"Bytes per entry" is the proof size divided by the committed length (`m`), the column that
+shrinks as the commitment amortizes over more entries. The `2^20` row agrees with the median
+table above (38,820 B; 3.86 s against the 4,004 ms median of five -- different harness, both
+labeled).
+
 **Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8, `2^18`
 region; median of three for this crate, one run for upstream). Both implementations run the
 same circuit; they differ only in what each pads, and the cubes follow. The paper's counts
