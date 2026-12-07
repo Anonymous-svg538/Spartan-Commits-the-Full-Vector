@@ -247,6 +247,9 @@ cargo test --release --test numbers -- --ignored --nocapture   # the 2^20 row, 5
 cargo bench --bench snark                                      # scaling table, 2^14 ... 2^20
 cargo test --manifest-path difftest/Cargo.toml --release       # the differential layer
 
+# The published 2^18 boundary table (the Cost section's rows; about 65 s, not part of --full)
+cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+
 # Property tests: a random instance must verify, a flipped bit must not, the parser must be total
 cargo test --test properties
 

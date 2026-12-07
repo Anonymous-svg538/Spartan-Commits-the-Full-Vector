@@ -22,3 +22,8 @@ Files touched:
 | `README.md` | boundary table 4 -> 7 rows, dated 2026-12-07; prose re-anchored to circuit labels instead of row numbers |
 | `docs/notes/README.md` | index row |
 | `SPARTAN_PLAN.md` | §6 file count and note tally |
+
+Same day addition: the README's command list had only the boundary test's 2^10 smoke form; the
+2^18 command behind the published table lived only in the test's `#[ignore]` string, unlike
+`numbers.rs` whose release form is listed. The Running section now lists the 2^18 command
+next to the other `--full` components, labeled as not part of `--full`.
