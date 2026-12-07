@@ -73,48 +73,42 @@ shrinks as the commitment amortizes over more entries. The `2^20` row agrees wit
 table above (38,820 B; 3.86 s against the 4,004 ms median of five -- different harness, both
 labeled).
 
-**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8, `2^18`
-region; median of three for this crate, one run for upstream). Both implementations run the
-same circuit; they differ only in what each pads, and the cubes follow. The paper's counts
-`|io|` and `|w|`, and upstream's total `|Z|`, are spelled without the bars inside the table --
-a literal pipe character in a cell is what splits the row in renderers that do not honour code
-spans -- but they are the same quantities:
+**Where the two layouts part company** (`difftest/tests/boundary.rs`, 2026-12-07 UTC+8; the
+`2^18` rows are release, median of three for this crate and one run for upstream; the `2^10`
+rows are the same test's debug smoke form, one run per row, whose unoptimized times are not
+shown). Both implementations run the same circuit; they differ only in what each pads, and the
+cubes follow. The paper's counts `|io|` and `|w|`, and upstream's total `|Z|`, are spelled
+without the bars inside the table -- a literal pipe character in a cell is what splits the row
+in renderers that do not honour code spans -- but they are the same quantities:
 
-| circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
-|---|---|---|---|---|
-| io = 2, w = 2^18 - 4 | 2^18 | 2^19 | 995 / 904 ms | 21,844 / 30,528 B |
-| io = 3, w = 2^18 - 4 | 2^18 | 2^19 | 994 / 886 ms | 21,844 / 30,528 B |
-| io = 4, w = 2^18 - 4 | 2^19 (block pad doubles the cube) | 2^19 | 2,047 / 882 ms | 22,268 / 30,528 B |
-| io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 994 / 875 ms | 21,844 / 30,528 B |
-| io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,021 / 872 ms | 22,268 / 30,528 B |
-| io = 1, w = 2^18 | 2^19 | 2^19 | 2,033 / 871 ms | 22,268 / 30,528 B |
-| io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,022 / 1,587 ms | 22,268 / 31,280 B |
+| scale | circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
+|---|---|---|---|---|---|
+| 2^18 | io = 2, w = 2^18 - 4 | 2^18 | 2^19 | 995 / 904 ms | 21,844 / 30,528 B |
+| 2^18 | io = 3, w = 2^18 - 4 | 2^18 | 2^19 | 994 / 886 ms | 21,844 / 30,528 B |
+| 2^18 | io = 4, w = 2^18 - 4 | 2^19 (block pad doubles the cube) | 2^19 | 2,047 / 882 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 - 2 | 2^18 | 2^19 | 994 / 875 ms | 21,844 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 - 1 | 2^19 | 2^19 | 2,021 / 872 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 | 2^19 | 2^19 | 2,033 / 871 ms | 22,268 / 30,528 B |
+| 2^18 | io = 1, w = 2^18 + 1 | 2^19 | 2^20 | 2,022 / 1,587 ms | 22,268 / 31,280 B |
+| 2^10 | io = 2, w = 2^10 - 4 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
+| 2^10 | io = 3, w = 2^10 - 4 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
+| 2^10 | io = 4, w = 2^10 - 4 | 2^11 (block pad doubles the cube) | 2^11 | -- | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 2 | 2^10 | 2^11 | -- | 4,116 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 - 1 | 2^11 | 2^11 | -- | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 | 2^11 | 2^11 | -- | 4,540 / 9,408 B |
+| 2^10 | io = 1, w = 2^10 + 1 | 2^11 | 2^12 | -- | 4,540 / 10,160 B |
 
-Read the pairs as before/after. Growing `io` moves only this crate: upstream never looks at the
-public side, so its total stays `2^19` across the first three rows while the block pad doubles
-our cube at `io = 4`. Growing `w` moves both, one entry apart. Equal cubes mean this crate's
-prover is **2.3x** slower (the `w = 2^18 - 1` row: 2,021 against 872 ms); one entry inside the
-boundary, its cube is half and the prover is only **+14%** (the `w = 2^18 - 2` row: 994 against
-875 ms). The two layouts charge their factor of two at circuits one entry apart (`2^18 - 1`
-here, `2^18 + 1` upstream) -- that offset is the public block's two slots. The 2026-12-05 run
-of the same table, with the two experiments written out:
+Read the pairs as before/after, at either scale. Growing `io` moves only this crate: upstream
+never looks at the public side, so its total stays put across each scale's first three rows
+while the block pad doubles our cube at `io = 4`. Growing `w` moves both, one entry apart. At
+`2^18` (release), equal cubes mean this crate's prover is **2.3x** slower (the `w = 2^18 - 1`
+row: 2,021 against 872 ms) and one entry inside the boundary, its cube is half and the prover
+is only **+14%** (the `w = 2^18 - 2` row: 994 against 875 ms). The two layouts charge their
+factor of two at circuits one entry apart (`2^18 - 1` here, `2^18 + 1` upstream) -- that offset
+is the public block's two slots. The `2^10` rows are the debug command in Running (about 27 s),
+there to show that the flips and the proof sizes are the same pattern at a cheap scale. The
+2026-12-05 run of the same table, with the two experiments written out:
 `docs/notes/2026-12-05-what-a-boundary-costs.md`.
-
-**The same seven rows at `2^10`** (the debug smoke form of the test, 2026-12-07 UTC+8, one run
-per row; the times are a debug build's and are not shown -- the flips and the proof sizes are
-profile-independent):
-
-| circuit | this crate `m` | upstream total | proof, ours / upstream |
-|---|---|---|---|
-| io = 2, w = 2^10 - 4 | 2^10 | 2^11 | 4,116 / 9,408 B |
-| io = 3, w = 2^10 - 4 | 2^10 | 2^11 | 4,116 / 9,408 B |
-| io = 4, w = 2^10 - 4 | 2^11 | 2^11 | 4,540 / 9,408 B |
-| io = 1, w = 2^10 - 2 | 2^10 | 2^11 | 4,116 / 9,408 B |
-| io = 1, w = 2^10 - 1 | 2^11 | 2^11 | 4,540 / 9,408 B |
-| io = 1, w = 2^10 | 2^11 | 2^11 | 4,540 / 9,408 B |
-| io = 1, w = 2^10 + 1 | 2^11 | 2^12 | 4,540 / 10,160 B |
-
-Same flips, one entry apart, at a scale the debug command in Running reproduces in about 27 s.
 
 **Why the differences are what they are:**
 

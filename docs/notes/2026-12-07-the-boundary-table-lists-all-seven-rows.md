@@ -28,7 +28,8 @@ Same day addition: the README's command list had only the boundary test's 2^10 s
 `numbers.rs` whose release form is listed. The Running section now lists the 2^18 command
 next to the other `--full` components, labeled as not part of `--full`.
 
-Second same-day addition: the 2^10 smoke rows joined the README as their own seven-row table
-(2026-12-07, one run per row, 27 s). Only the profile-independent columns are shown -- the
-debug build's times would sit next to release numbers and invite wrong comparisons; the flips
+Second same-day addition: the 2^10 smoke rows joined the README, and the two scales were then
+merged into one 14-row table with a scale column, as the published form: the 2^18 rows keep
+their release times, the 2^10 rows carry -- in the prover column because a debug build's
+unoptimized times would sit next to release numbers and invite wrong comparisons. The flips
 and the proof sizes are what the smaller scale is there to show.
