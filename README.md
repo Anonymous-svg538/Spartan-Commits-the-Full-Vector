@@ -311,7 +311,7 @@ Every module carries a `PAPER_REF` constant naming its section and printed page.
 | `errors`                                 | —                                                                |
 | `pcs/{toy,hyrax}`                        | Definition 2.10 (p. 11), §2.4, [103] Hyrax                       |
 
-Page numbers are the printed page footers of the ePrint PDF (41 pages). Two anchors worth noting
+Page numbers are the printed page footers of the ePrint PDF (40 pages). Two anchors worth noting
 because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
 **p. 40**, and the protocol steps 5-17 are on **p. 20**.
 
