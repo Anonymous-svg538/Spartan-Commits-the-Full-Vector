@@ -36,3 +36,8 @@ now complete: rather than publish the debug smoke's unoptimized times, `boundary
 second), so both halves of the table carry release timings measured the same way. The flips
 hold with the same ratios at 2^10 (7 to 13 ms at `io = 4` while upstream stays at 12 ms, and
 upstream's own 12 to 19 ms at `w = 2^10 + 1`).
+
+Wording, same day: the README used "cube" without defining it; the boundary section now
+defines it at first use -- the hypercube the two sum-checks run over, its side the committed
+total (`m = 2^s` here, upstream's `|Z|` there) -- so "equal cubes" and "the cubes follow"
+read on their own.

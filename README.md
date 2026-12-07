@@ -49,7 +49,7 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 
 "每承诺项字节"是证明大小除以承诺向量 `Z` 的项数（即承诺长度 `m`），就是承诺被更多项摊薄时缩小的那一列。`2^20` 行与上表的中位数互相印证（38,820 B；3.86 s 对五次中位数 4,004 ms——harness 不同，各自标注）。
 
-**两种布局分道扬镳之处**（`difftest/tests/boundary.rs`，2026-12-07 UTC+8；`2^18` 行是 release 档，本 crate 三次中位数、上游一次；`2^10` 行是同一组实验在廉价规模上、经 `BOUNDARY_SCALE=10` 覆盖开关以同样方式测得）。两个实现跑同一个电路；差别只在各自补零什么，立方体随之而定。论文的计数 `|io|` 与 `|w|`、上游的总长 `|Z|`，在表内省去竖线拼写——单元格里出现字面竖线会在不认代码段的渲染器里把行拆开——但它们是同一个量：
+**两种布局分道扬镳之处**（`difftest/tests/boundary.rs`，2026-12-07 UTC+8；`2^18` 行是 release 档，本 crate 三次中位数、上游一次；`2^10` 行是同一组实验在廉价规模上、经 `BOUNDARY_SCALE=10` 覆盖开关以同样方式测得）。两个实现跑同一个电路；差别只在各自补零什么，立方体随之而定——这里的立方体指两次 sum-check 所跑的、边长为承诺总长的超立方体：本侧是 `m = 2^s`，对侧是上游总长 `|Z|`。论文的计数 `|io|` 与 `|w|`、上游的总长 `|Z|`，在表内省去竖线拼写——单元格里出现字面竖线会在不认代码段的渲染器里把行拆开——但它们是同一个量：
 
 | 规模 | 电路 | 本 crate `m` | 上游总长 | 证明者，本 / 上游 | 证明，本 / 上游 |
 |---|---|---|---|---|---|
@@ -300,10 +300,11 @@ the 4,004 ms median of five -- different harness, both labeled).
 `2^18` rows are release, median of three for this crate and one run for upstream; the `2^10`
 rows are the same experiments at the cheap scale, measured the same way through the
 `BOUNDARY_SCALE=10` override). Both implementations run the same circuit; they differ only in
-what each pads, and the cubes follow. The paper's counts `|io|` and `|w|`, and upstream's
-total `|Z|`, are spelled without the bars inside the table -- a literal pipe character in a
-cell is what splits the row in renderers that do not honour code spans -- but they are the
-same quantities:
+what each pads, and the cubes follow -- a cube is the hypercube the two sum-checks run over,
+its side the committed total: `m = 2^s` on this side, upstream's total `|Z|` on theirs. The
+paper's counts `|io|` and `|w|`, and upstream's total `|Z|`, are spelled without the bars
+inside the table -- a literal pipe character in a cell is what splits the row in renderers that
+do not honour code spans -- but they are the same quantities:
 
 | scale | circuit | this crate `m` | upstream total | prover, ours / upstream | proof, ours / upstream |
 |---|---|---|---|---|---|
