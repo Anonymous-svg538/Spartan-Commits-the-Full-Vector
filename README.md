@@ -183,8 +183,8 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 
 | 模块 | 论文位置 |
 |---|---|
-| `field` | §2.1（p. 8）；库选择在 §9（p. 32） |
-| `group` | §2.2、§2.4（pp. 9-12） |
+| `field` | §2.1（p. 8）；库选择在 §9（p. 31） |
+| `group` | §2.4（pp. 11-12）；§9 的 ristretto255 群（p. 31） |
 | `transcript` | §5.2 收尾段（p. 22）、§8（p. 31） |
 | `sumcheck`（含轮多项式） | §3（pp. 12-15）、图 3（p. 13）、§5.1 第 5 与 11 步（p. 20） |
 | `mle` | §2.3（p. 10）、§7.2.3 优化 4（p. 30） |
@@ -193,7 +193,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 | `protocol` | §5.1（pp. 18-21）、§5.2（p. 22）、§8（p. 31） |
 | `proof` | §5.1（pp. 20-21）、§5.2（p. 22）——对象与其字节格式 |
 | `errors` | — |
-| `pcs/{toy,hyrax}` | 定义 2.10（p. 11）、§2.4、[103] Hyrax |
+| `pcs/{toy,hyrax}` | 定义 2.11（pp. 11-12）、§2.4、[103] Hyrax |
 
 页码是 ePrint PDF 的印刷页脚（40 页）。两个容易弄错的锚点值得一提：引理 A.1（连同 `(6 log m + 1)/|F|` 界）在 **p. 40**，协议第 5-17 步在 **p. 20**。
 
@@ -531,8 +531,8 @@ Every module carries a `PAPER_REF` constant naming its section and printed page.
 
 | Module                                   | Paper location                                                   |
 | ---------------------------------------- | ---------------------------------------------------------------- |
-| `field`                                  | §2.1 (p. 8); library choice in §9 (p. 32)                        |
-| `group`                                  | §2.2, §2.4 (pp. 9-12)                                            |
+| `field`                                  | §2.1 (p. 8); library choice in §9 (p. 31)                        |
+| `group`                                  | §2.4 (pp. 11-12); the ristretto255 group in §9 (p. 31)          |
 | `transcript`                             | §5.2 closing paragraph (p. 22), §8 (p. 31)                       |
 | `sumcheck` (incl. the round polynomials) | §3 (pp. 12-15), Figure 3 (p. 13), §5.1 steps 5 and 11 (p. 20)    |
 | `mle`                                    | §2.3 (p. 10), §7.2.3 optimisation 4 (p. 30)                      |
@@ -541,7 +541,7 @@ Every module carries a `PAPER_REF` constant naming its section and printed page.
 | `protocol`                               | §5.1 (pp. 18-21), §5.2 (p. 22), §8 (p. 31)                       |
 | `proof`                                  | §5.1 (pp. 20-21), §5.2 (p. 22) -- the object and its byte format |
 | `errors`                                 | —                                                                |
-| `pcs/{toy,hyrax}`                        | Definition 2.10 (p. 11), §2.4, [103] Hyrax                       |
+| `pcs/{toy,hyrax}`                        | Definition 2.11 (pp. 11-12), §2.4, [103] Hyrax                 |
 
 Page numbers are the printed page footers of the ePrint PDF (40 pages). Two anchors worth noting
 because they are easy to get wrong: Lemma A.1 (and with it the `(6 log m + 1)/|F|` bound) is on
