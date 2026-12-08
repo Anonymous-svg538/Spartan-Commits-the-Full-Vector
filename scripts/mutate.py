@@ -270,6 +270,15 @@ MUTATIONS = [
         "1usize.checked_shl(s as u32).unwrap_or(1 << 10)",
         "parse: saturates an impossible round count instead of refusing",
     ),
+    # Step 6 reads v_A and v_B from sum-check #1's bound `plus` factors. Step 7's product
+    # `v_A * v_B` is symmetric in the two, so only step 9's linear combination `r_A v_A + r_B v_B`
+    # and the golden proof digests notice if their order is exchanged.
+    (
+        "src/protocol.rs",
+        "let v_abc = [plus_at_rx[0], plus_at_rx[1], minus_at_rx[0]];",
+        "let v_abc = [plus_at_rx[1], plus_at_rx[0], minus_at_rx[0]];",
+        "prover: swaps v_A and v_B when reading sum-check #1's bound factors",
+    ),
 ]
 
 

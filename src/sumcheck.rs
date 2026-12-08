@@ -36,9 +36,9 @@
 //!
 //! API:
 //!   `RoundPoly`                        one round's message: [g(0), g(2), ..., g(ell)]
-//!   `ProductSum`                       the summand: prod(plus) - prod(minus), with the four
-//!                                      methods the prover asks it (remaining_vars, round_sum,
-//!                                      value, bind)
+//!   `ProductSum`                       the summand: prod(common) * (prod(plus) - prod(minus)),
+//!                                      with remaining_vars, round_samples, value, bound_factors,
+//!                                      bind
 //!   `prove(summand, ell, coins) -> Vec<RoundPoly>`
 //!   `verify(t, ell, coins, rounds) -> Result<F, SpartanError>`   the final claim (the last `e`)
 
@@ -338,6 +338,26 @@ impl ProductSum {
             inner -= Self::product(&self.minus, 0, 0, ZERO);
         }
         Self::product(&self.common, 0, 0, ZERO) * inner
+    }
+
+    /// The bound scalar of every factor table, grouped as `(common, plus, minus)`.
+    ///
+    /// Binding a `2^s`-entry cube table across all `s` coordinates of `r` leaves a one-element
+    /// table holding that factor's multilinear extension at `r` (`mle::bind` repeated `s` times
+    /// equals `mle::eval`). Reading the three lists here lets the prover obtain `(Az)~(r_x)`,
+    /// `(Bz)~(r_x)` and `(Cz)~(r_x)` after sum-check #1 without keeping unbound copies of the
+    /// `2^s` tables or running three `O(m)` evaluations.
+    pub fn bound_factors(&self) -> (Vec<F>, Vec<F>, Vec<F>) {
+        assert_eq!(
+            self.len(),
+            1,
+            "bound_factors is only defined once every variable is bound"
+        );
+        (
+            self.common.iter().map(|t| t[0]).collect(),
+            self.plus.iter().map(|t| t[0]).collect(),
+            self.minus.iter().map(|t| t[0]).collect(),
+        )
     }
 
     /// Fixes the current variable to `r`, in place. A round's message has to be computed
@@ -692,5 +712,40 @@ mod tests {
                 challenges: 2
             })
         );
+    }
+
+    #[test]
+    fn bound_factors_equals_evaluating_each_factor_at_the_challenges() {
+        let t = v(&[9, 8, 7, 6, 5, 4, 3, 2]);
+        let az = v(&[1, 2, 3, 4, 5, 6, 7, 8]);
+        let bz = v(&[2, 3, 5, 7, 11, 13, 17, 19]);
+        let cz = v(&[3, 1, 4, 1, 5, 9, 2, 6]);
+        let coins = v(&[4, 9, 11]);
+
+        let mut p = ProductSum::with_common(
+            vec![t.clone()],
+            vec![az.clone(), bz.clone()],
+            vec![cz.clone()],
+        );
+        let _ = prove(&mut p, 3, &coins);
+
+        let (common_at_r, plus_at_r, minus_at_r) = p.bound_factors();
+        assert_eq!(common_at_r, vec![mle::eval(&t, &coins)]);
+        assert_eq!(
+            plus_at_r,
+            vec![mle::eval(&az, &coins), mle::eval(&bz, &coins)]
+        );
+        assert_eq!(minus_at_r, vec![mle::eval(&cz, &coins)]);
+        assert_eq!(
+            common_at_r[0] * (plus_at_r[0] * plus_at_r[1] - minus_at_r[0]),
+            p.value()
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "bound_factors is only defined once every variable is bound")]
+    fn bound_factors_refuses_an_unbound_summand() {
+        let p = ProductSum::new(vec![coord(0, 2)], vec![]);
+        let _ = p.bound_factors();
     }
 }
