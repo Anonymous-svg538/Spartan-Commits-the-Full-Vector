@@ -206,6 +206,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 - `docs/zk-gap.md` — 三处泄露点、两个插入点
 - `docs/divergences.md` — 实现刻意偏离论文之处，以及替代论文免费获得的那条性质的是什么
 - `docs/notes/` — 每坑一页，索引在 `docs/notes/README.md`
+- `docs/reviews/` — 外部评审与优化建议（`docs/reviews/spartan_v1_review_and_optimizations.md`）
 
 ### 依赖政策（摘要）
 
@@ -565,6 +566,8 @@ split out into `proof`, since neither line of it is protocol logic.
 - `docs/divergences.md` — where the implementation deliberately differs from the paper, and what
   replaces the property the paper got for free
 - `docs/notes/` — one page per pitfall, indexed in `docs/notes/README.md`
+- `docs/reviews/` — external reviews and optimization proposals
+  (`docs/reviews/spartan_v1_review_and_optimizations.md`)
 
 ## Dependency policy (summary)
 
