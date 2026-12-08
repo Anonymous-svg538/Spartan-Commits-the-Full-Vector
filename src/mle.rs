@@ -81,14 +81,10 @@ pub fn eq_at(u: &[F], v: &[F]) -> F {
     acc
 }
 
-/// Evaluates the MLE of `p` (given by its values on the cube, in index order) at `r`.
+/// `sum_i p[i] * ev[i]`: evaluates the MLE of `p` given a prebuilt `eq_evals(r)` table `ev`.
 ///
-/// `p~ (r) = sum_a p(a) * eq~(a, r)`, i.e. the inner product of the cube values with the `eq`
-/// table.
-/// `sum_i p[i] * ev[i]`: the evaluation given the table the caller already holds.
-///
-/// Building `ev` is O(m) and three vectors are evaluated at the same point in `prove_on`, so the
-/// table is an input here rather than something rebuilt per call.
+/// Building `ev` is O(m), so a caller evaluating several tables at the same point builds `ev`
+/// once and passes it here rather than rebuilding it per call.
 pub fn eval_tables(p: &[F], ev: &[F]) -> F {
     assert_eq!(
         p.len(),
@@ -202,6 +198,7 @@ mod tests {
             brute += pa * brute_eq(a, &r);
         }
         assert_eq!(eval(&p, &r), brute);
+        assert_eq!(eval_tables(&p, &eq_evals(&r)), brute);
     }
 
     #[test]

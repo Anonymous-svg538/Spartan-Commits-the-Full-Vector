@@ -172,6 +172,7 @@ it explains.
 | `2026-12-07-the-status-line-names-the-done-part.md` | the Status opener no longer reads "Done" -- it names the done part (the base protocol, Theorem 5.1) and says the rest is future work; the "green badge" figure is gone, both versions together |
 | `2026-12-07-three-anchors-corrected.md` | group cited §2.2 (arguments of knowledge, no group there) -- now §2.4 + §9's ristretto255 (p. 31); pcs cited Definition 2.10 (sparse polys) -- now 2.11; field's library choice is p. 31 not 32 |
 | `2026-12-07-upstream-is-not-a-reference.md` | The ruling that microsoft/Spartan is a comparison baseline, not a reference: the term swept from README, docs, audit, difftest and seven notes |
+| `2026-12-08-v-abc-from-the-bound-tables.md` | Sum-check #1's bound length-1 factor tables already hold `v_A, v_B, v_C`: drops the three `Az/Bz/Cz` clones (`-96.4 MiB` peak RSS at `2^20`) and three `eval_tables` passes, bytes unchanged |
 
 Notes that end with an "open question" section are decisions still pending; `README.md` in the
 repository root lists what each acceptance layer currently covers. All dates in the notes are

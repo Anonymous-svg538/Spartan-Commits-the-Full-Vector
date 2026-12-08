@@ -128,9 +128,9 @@ pub fn g_summand(inst: &Instance, z: &[F], tau: &[F]) -> ProductSum {
 
 /// The same summand from tables the caller already holds.
 ///
-/// `prove_on` needs `Az, Bz, Cz` twice -- here, where the sum-check binds and destroys them, and
-/// after the sum-check for `v_A, v_B, v_C` -- so it computes them once and hands in copies. The cost
-/// it avoids is one `mac_vecs` (221 ms at `2^20`); the cost it pays is three table copies.
+/// `prove_on` computes `Az, Bz, Cz` once so it can check `rows_hold` before the first message and
+/// then move the three tables straight into the sum-check; after all `s` rounds, their length-1
+/// bound tables hold `v_A, v_B, v_C` (`ProductSum::bound_factors`), so no copies are kept.
 pub fn g_summand_tables(az: Vec<F>, bz: Vec<F>, cz: Vec<F>, tau: &[F]) -> ProductSum {
     // `eq~(tau, .)` is a common factor, not a term on each side: the paper's `G` is
     // `eq~(tau, x) * (Az~(x) * Bz~(x) - Cz~(x))`, and distributing it would store the same table
@@ -152,7 +152,7 @@ pub fn m_summand(inst: &Instance, z: &[F], rx: &[F], r_abc: [F; 3]) -> ProductSu
     m_summand_tables(inst, z, &mle::eq_evals(rx), r_abc)
 }
 
-/// The same summand given `eq~(r_x, .)` as a table, which `prove_on` already built for `v_abc`.
+/// The same summand given `eq~(r_x, .)` as a prebuilt table, shared across all three matrices.
 pub fn m_summand_tables(inst: &Instance, z: &[F], eq_x: &[F], r_abc: [F; 3]) -> ProductSum {
     let m = inst.shape.num_vars;
     let mut weights = vec![ZERO; m];
@@ -501,8 +501,9 @@ fn prove_on_with(
     // Step 5: sum-check #1, whose claim is T_1 = 0 -- Theorem 4.1 (printed p. 16) gives that sum
     // for a satisfying witness.
     //
-    // One matrix-vector product for the whole proof: the sum-check below binds and destroys the
-    // three tables, and steps 6-7 need them again, so they are computed once and copied in.
+    // One matrix-vector product for the whole proof: `rows_hold` borrows the three tables for the
+    // refusal check, then `g_summand_tables` consumes them, and after all `s` binds their length-1
+    // remnants already hold `(Az)~(r_x)`, `(Bz)~(r_x)` and `(Cz)~(r_x)` for step 6.
     let (az, bz, cz) = inst.mac_vecs(&z);
     // The refusal is on the rows, not on the sum. The rows are the exact statement and cost one
     // multiplication each with `az`, `bz`, `cz` already in hand, where checking the sum instead
@@ -512,7 +513,7 @@ fn prove_on_with(
     if !inst.rows_hold(&az, &bz, &cz) {
         return Err(SpartanError::InstanceUnsatisfied);
     }
-    let mut sum = g_summand_tables(az.clone(), bz.clone(), cz.clone(), &tau);
+    let mut sum = g_summand_tables(az, bz, cz, &tau);
     let (rounds_g, rx) = run_prover(&mut sum, G_DEGREE, t, labels::SUMCHECK1);
     let g_at_rx = sum.value();
 
@@ -521,17 +522,13 @@ fn prove_on_with(
     // because that sum is the object sum-check #2 reduces. It is not a product of two extensions at a
     // point: `A` is a matrix and `z` a vector, and the paper's form sums over the shared block.
     //
-    // The prover computes the same element as `(Az)~(r_x)`, without forming that sum. Expanding both
+    // The prover reaches the same elements as `(Az)~(r_x)`, `(Bz)~(r_x)`, `(Cz)~(r_x)`. Expanding both
     // extensions, the inner sum over `y` collapses -- `eq_j(y)` is 1 at the single vertex `y = j` and 0
-    // elsewhere -- leaving `sum_i eq_i(r_x) * (Az)_i`. So one matrix-vector product replaces a sum over
-    // the whole cube, and the two are equal rather than merely similar.
-    // One `eq~(r_x, .)` table, used three times here and once more by sum-check #2.
-    let eq_x = mle::eq_evals(&rx);
-    let v_abc = [
-        mle::eval_tables(&az, &eq_x),
-        mle::eval_tables(&bz, &eq_x),
-        mle::eval_tables(&cz, &eq_x),
-    ];
+    // elsewhere -- leaving `sum_i eq_i(r_x) * (Az)_i`. And binding a cube table across all `s`
+    // coordinates of `r_x` produces that exact evaluation in its lone remaining slot, so step 5 has
+    // already computed all three without keeping copies of `az, bz, cz` or building `eq~(r_x, .)` here.
+    let (_, plus_at_rx, minus_at_rx) = sum.bound_factors();
+    let v_abc = [plus_at_rx[0], plus_at_rx[1], minus_at_rx[0]];
     debug_assert_eq!(
         g_at_rx,
         (v_abc[0] * v_abc[1] - v_abc[2]) * mle::eq_at(&tau, &rx),
@@ -551,7 +548,7 @@ fn prove_on_with(
     let merged = merged_claim(r_abc, v_abc);
 
     // Step 11: sum-check #2, whose challenges are r_y.
-    let mut sum2 = m_summand_tables(inst, &z, &eq_x, r_abc);
+    let mut sum2 = m_summand(inst, &z, &rx, r_abc);
     match lie {
         Some(f) => f(&mut sum2),
         None => debug_assert_eq!(
