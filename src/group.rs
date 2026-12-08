@@ -27,7 +27,8 @@ use rand::{rngs::StdRng, RngCore, SeedableRng};
 
 use crate::field::F;
 
-pub const PAPER_REF: &str = "§2.2, §2.4 (printed pp. 9-12)";
+pub const PAPER_REF: &str =
+    "§2.4 (printed pp. 11-12); the ristretto255 group in §9 (printed p. 31)";
 
 /// One group element, 32 bytes on the wire.
 ///

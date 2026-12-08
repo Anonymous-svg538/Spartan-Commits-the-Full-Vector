@@ -499,19 +499,16 @@ fn prove_on_with(
     let tau = draw(t, labels::TAU, s);
 
     // Step 5: sum-check #1, whose claim is T_1 = 0 -- Theorem 4.1 (printed p. 16) gives that sum
-    // for a satisfying witness. The check that refuses an unsatisfying one is below, on the first
-    // message rather than on a separate traversal: the sum over the whole cube is `g_1(0) + g_1(1)`,
-    // and round 1's message is the first `ell + 1` samples of `g_1`, so the identity costs one field
-    // addition instead of the two full cube traversals `cube_sum` would need (0.61 s at `2^20`,
-    // measured -- 8% of the prover, for a value the prover computes anyway).
+    // for a satisfying witness.
     //
     // One matrix-vector product for the whole proof: the sum-check below binds and destroys the
     // three tables, and steps 6-7 need them again, so they are computed once and copied in.
     let (az, bz, cz) = inst.mac_vecs(&z);
-    // The refusal is on the rows, not on the sum. Theorem 4.1 says a satisfying witness makes
-    // `sum G = 0`, which is what the protocol needs; the rows are the exact statement, they cost one
-    // multiplication per row with `az`, `bz`, `cz` already in hand, and checking the sum instead
-    // would mean a full traversal of the cube before the first message.
+    // The refusal is on the rows, not on the sum. The rows are the exact statement and cost one
+    // multiplication each with `az`, `bz`, `cz` already in hand, where checking the sum instead
+    // would mean a full traversal of the cube before the first message (0.61 s at `2^20`,
+    // measured). Theorem 4.1 only says a satisfying witness makes the sum vanish, so the sum is
+    // a consequence, not the statement.
     if !inst.rows_hold(&az, &bz, &cz) {
         return Err(SpartanError::InstanceUnsatisfied);
     }

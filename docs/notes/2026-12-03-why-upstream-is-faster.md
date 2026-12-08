@@ -1,7 +1,7 @@
 # Why the reference prover is 3.4x faster: it is the sum-check, not the curve
 
 Measuring our own stages said the commitment used to dominate (70%), and that lever has been pulled. The next
-question was where the reference implementation gets its speed, and the answer is not the same place.
+question was where upstream gets its speed, and the answer is not the same place.
 
 ## Method
 
