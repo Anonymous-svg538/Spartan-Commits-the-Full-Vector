@@ -24,7 +24,9 @@
 //!   protocol   the main protocol, plus `prove` / `verify`
 //!   errors     the rejection reasons, which must stay distinguishable
 //!
-//! Each module carries a `PAPER_REF` constant naming the section and printed page it implements.
+//! Every module that implements part of the paper carries a `PAPER_REF` constant naming the
+//! section and printed page it implements; the exceptions are the crate's own error taxonomy
+//! (`errors`) and the test-only modules (`field_legacy`, `test_support`).
 
 pub mod encoding;
 pub mod errors;

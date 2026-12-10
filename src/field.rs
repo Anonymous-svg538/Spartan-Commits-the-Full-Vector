@@ -1,5 +1,5 @@
 //! The ristretto255 scalar field (ell = 2^252 + 27742317777372353535851937790883648493).
-//! Paper: §2.1 (printed p. 8); the library choice is in §9 (printed p. 32).
+//! Paper: §2.1 (printed p. 8); the library choice is in §9 (printed p. 31).
 //!
 //! The field is inherited rather than chosen: the commitments are Ristretto255 points, so the scalars
 //! are that group's order, and §9's numbers were measured with curve25519-dalek's Scalar type.
@@ -19,6 +19,8 @@
 //!
 //! Encoding is unchanged: 32 bytes little-endian, strict on decode, and the golden proof bytes in
 //! `tests/golden.rs` pin it.
+
+pub const PAPER_REF: &str = "§2.1 (printed p. 8); the library choice, §9 (printed p. 31)";
 
 use core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 

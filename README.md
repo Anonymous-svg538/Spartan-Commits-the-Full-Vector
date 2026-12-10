@@ -182,7 +182,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 
 ### 模块 → 论文对照
 
-每个模块带一个 `PAPER_REF` 常量，指明其章节与印刷页。
+实现论文内容的模块各带一个 `PAPER_REF` 常量，指明其章节与印刷页（例外：工程自有的 `errors`、测试专用的 `field_legacy` 与 `test_support`）。
 
 | 模块 | 论文位置 |
 |---|---|
@@ -535,7 +535,7 @@ instead of from one seed. On the Windows host the link step fails without LLVM's
 
 ## Module -> paper map
 
-Every module carries a `PAPER_REF` constant naming its section and printed page.
+Every module that implements part of the paper carries a `PAPER_REF` constant naming its section and printed page; the exceptions are the crate's own error taxonomy (`errors`) and the test-only modules (`field_legacy`, `test_support`).
 
 | Module                                   | Paper location                                                   |
 | ---------------------------------------- | ---------------------------------------------------------------- |
