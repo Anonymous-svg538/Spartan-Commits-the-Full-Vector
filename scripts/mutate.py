@@ -274,7 +274,13 @@ MUTATIONS = [
 
 
 def refresh_work() -> None:
-    """Mirror the sources into WORK, leaving WORK/target alone so builds stay incremental."""
+    """Mirror the sources into WORK, leaving WORK/target alone so builds stay incremental.
+
+    The copy is exact: files that no longer exist in the tree are removed from WORK. Without the
+    prune, a file that moved or was deleted stays behind as an orphan (a stale `tests/boundary.rs`
+    did, from before that file moved to `difftest/`, and broke every mutant's build the day
+    `verify` changed signature), and `dirs_exist_ok=True` alone never deletes.
+    """
     WORK.mkdir(parents=True, exist_ok=True)
     for name in COPY_FILES:
         src = ROOT / name
@@ -284,6 +290,9 @@ def refresh_work() -> None:
         src = ROOT / name
         if src.is_dir():
             shutil.copytree(src, WORK / name, dirs_exist_ok=True)
+            for stale in WORK.glob(f"{name}/**/*"):
+                if stale.is_file() and not (ROOT / stale.relative_to(WORK)).exists():
+                    stale.unlink()
 
 
 def sh(*args: str) -> subprocess.CompletedProcess:

@@ -15,7 +15,7 @@
 use std::time::Instant;
 
 use spartan_v1::pcs::hyrax;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::test_support::chain_instance;
 
 /// The paper's `2^20` proof is 48,352 B; `docs/acceptance.md` layer 4 allows twice that. The bound is
@@ -33,15 +33,14 @@ fn main() {
     for s in [14u32, 16, 18, 20] {
         let m = 1usize << s;
         let (inst, w) = chain_instance(2, m);
-        let pp = encode(&inst);
         let (rows, cols) = hyrax::shape_of(inst.shape.num_vars);
 
         let t0 = Instant::now();
-        let proof = prove(&pp, &inst, &w).expect("the fixture satisfies its instance");
+        let proof = prove(&inst, &w).expect("the fixture satisfies its instance");
         let prover = t0.elapsed();
 
         let t1 = Instant::now();
-        verify(&pp, &inst, &proof).expect("an honest proof verifies");
+        verify(&inst, &proof).expect("an honest proof verifies");
         let verifier = t1.elapsed();
 
         let bytes = proof.byte_len();

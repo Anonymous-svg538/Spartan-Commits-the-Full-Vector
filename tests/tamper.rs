@@ -9,7 +9,7 @@
 use spartan_v1::field::{F, ONE};
 use spartan_v1::pcs::hyrax::{self, Commitment};
 use spartan_v1::proof::Proof;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::Instance;
 use spartan_v1::sumcheck::RoundPoly;
 use spartan_v1::test_support::chain_instance;
@@ -24,41 +24,37 @@ fn honest() -> (Instance, Vec<F>) {
 fn tampered_witness_is_rejected() {
     let (inst, mut w) = honest();
     w[0] += ONE;
-    let pp = encode(&inst);
     // A false statement cannot be proved: the prover refuses at the encoded sum.
-    assert!(prove(&pp, &inst, &w).is_err());
+    assert!(prove(&inst, &w).is_err());
 }
 
 #[test]
 fn tampered_round_polynomial_is_rejected() {
     let (inst, w) = honest();
-    let pp = encode(&inst);
-    let mut proof = prove(&pp, &inst, &w).expect("honest");
+    let mut proof = prove(&inst, &w).expect("honest");
     let mut samples = proof.rounds_g[2].samples().to_vec();
     samples[1] += ONE;
     proof.rounds_g[2] = RoundPoly::new(samples);
-    assert!(verify(&pp, &inst, &proof).is_err());
+    assert!(verify(&inst, &proof).is_err());
 }
 
 #[test]
 fn tampered_commitment_is_rejected() {
     let (inst, w) = honest();
-    let pp = encode(&inst);
-    let mut proof = prove(&pp, &inst, &w).expect("honest");
+    let mut proof = prove(&inst, &w).expect("honest");
     // A commitment of identities is a valid value and is certainly not the one the transcript saw,
     // so this needs no access to the parameters. It has to be the layout's width -- `rows` points --
     // or `verify` would refuse it as malformed instead of as a mismatch.
     let (rows, _) = hyrax::shape_of(M);
     proof.commitment =
         Commitment::from_bytes(&vec![0u8; rows * 32]).expect("the identity is canonical");
-    assert!(verify(&pp, &inst, &proof).is_err());
+    assert!(verify(&inst, &proof).is_err());
 }
 
 #[test]
 fn tampered_public_input_is_rejected() {
     let (inst, w) = honest();
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest");
+    let proof = prove(&inst, &w).expect("honest");
 
     let mut other_io = inst.io.clone();
     other_io[0] += ONE;
@@ -69,7 +65,7 @@ fn tampered_public_input_is_rejected() {
         inst.c.clone(),
         other_io,
     );
-    assert!(verify(&pp, &other, &proof).is_err());
+    assert!(verify(&other, &proof).is_err());
 }
 
 #[test]
@@ -77,8 +73,7 @@ fn oversized_round_polynomial_is_rejected() {
     // The parser is the first line of defence: a message with one sample too many never becomes a
     // `Proof`, so the degree bound is enforced on bytes rather than on trust.
     let (inst, w) = honest();
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest");
+    let proof = prove(&inst, &w).expect("honest");
     let mut bad = proof.to_bytes();
 
     // The first #1 round's sample count sits right after `s` and the commitment.

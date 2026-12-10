@@ -1,5 +1,10 @@
 # The commitment goes variable-time, and the bench that said 12x was measuring itself
 
+Revised 2026-12-10: the tables no longer live in `Params` -- `commit` builds them per call, so
+`setup` stays cheap enough for the verifier to derive the parameters itself. The "What changed"
+paragraph below describes the code as it was until that day. See
+`2026-12-10-both-sides-derive-the-parameters.md`.
+
 The decision `docs/divergences.md` entry 3 had left open: whether to keep the constant-time MSM or take the
 variable-time one. Taken on 2026-12-03, in favour of variable time, with precomputation over the fixed generators.
 

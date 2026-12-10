@@ -64,7 +64,7 @@
 use ref_spartan::{InputsAssignment, Instance as RefInstance, NIZKGens, VarsAssignment, NIZK};
 use spartan_v1::errors::SpartanError;
 use spartan_v1::field::F;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, Shape, TripletMat};
 use spartan_v1::test_support::chain_instance;
 
@@ -145,9 +145,8 @@ fn accept_reject_agrees_with_reference() {
         "the fixture must be satisfiable, or the verdicts below say nothing about the protocol"
     );
 
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest witness");
-    assert!(verify(&pp, &inst, &proof).is_ok(), "this crate must accept");
+    let proof = prove(&inst, &w).expect("honest witness");
+    assert!(verify(&inst, &proof).is_ok(), "this crate must accept");
 
     // Upstream's own prover and verifier on the same instance. Without this, "both accept" would
     // mean "one side's prover and the other side's `is_sat` agree", which is a weaker claim than the
@@ -175,12 +174,11 @@ fn accept_reject_agrees_with_reference() {
         "the negative fixture must be unsatisfiable, or the refusals below prove nothing"
     );
 
-    let bad_pp = encode(&bad_inst);
     // Stronger than "the verifier rejects": this crate's prover checks `sum G = 0` before writing a
     // message and refuses, so an unsatisfiable instance never produces a proof at all.
     assert!(
         matches!(
-            prove(&bad_pp, &bad_inst, &bad_w),
+            prove(&bad_inst, &bad_w),
             Err(SpartanError::InstanceUnsatisfied)
         ),
         "this crate's prover must refuse an unsatisfiable instance"
@@ -384,8 +382,7 @@ fn proof_size_is_comparable_at_2_16() {
     let m = 1usize << s;
 
     let (inst, w) = chain_instance(2, m);
-    let pp = encode(&inst);
-    let ours = prove(&pp, &inst, &w).expect("honest witness").byte_len();
+    let ours = prove(&inst, &w).expect("honest witness").byte_len();
 
     let (ref_inst, ref_vars, ref_inputs) = ref_spartan::Instance::produce_synthetic_r1cs(m, m, 10);
     let gens = NIZKGens::new(m, m, 10);
@@ -442,9 +439,8 @@ fn same_machine_timing_at_2_20() {
     let m = 1usize << s;
 
     let (inst, w) = chain_instance(2, m);
-    let pp = encode(&inst);
-    let (proof, ours_prove) = timed(|| prove(&pp, &inst, &w).expect("honest witness"));
-    let (ok, ours_verify) = timed(|| verify(&pp, &inst, &proof).is_ok());
+    let (proof, ours_prove) = timed(|| prove(&inst, &w).expect("honest witness"));
+    let (ok, ours_verify) = timed(|| verify(&inst, &proof).is_ok());
     assert!(
         ok,
         "this crate's own proof must verify before its time means anything"

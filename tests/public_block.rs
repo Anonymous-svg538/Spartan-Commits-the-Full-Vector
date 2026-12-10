@@ -10,7 +10,7 @@
 //! covered by arithmetic alone.
 
 use spartan_v1::field::F;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, Shape, TripletMat};
 
 /// What the circuit declares; the layout pads the block to 16 entries.
@@ -55,23 +55,21 @@ fn padded_io() -> Vec<F> {
 #[test]
 fn a_circuit_with_ten_public_entries_verifies() {
     let inst = build(&padded_io());
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &witness()).expect("honest");
-    verify(&pp, &inst, &proof).expect("honest");
+    let proof = prove(&inst, &witness()).expect("honest");
+    verify(&inst, &proof).expect("honest");
 }
 
 #[test]
 fn a_changed_padding_slot_is_refused() {
     let inst = build(&padded_io());
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &witness()).expect("honest");
+    let proof = prove(&inst, &witness()).expect("honest");
 
     // Slot 12 is one of the five zeros -- the circuit says nothing about it, but the statement does.
     let mut io = padded_io();
     io[12] = F::from_u64(7);
     let other = build(&io);
     assert!(
-        verify(&pp, &other, &proof).is_err(),
+        verify(&other, &proof).is_err(),
         "a proof for one padding must not verify against another"
     );
 }
@@ -79,11 +77,10 @@ fn a_changed_padding_slot_is_refused() {
 #[test]
 fn a_changed_declared_entry_is_refused() {
     let inst = build(&padded_io());
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &witness()).expect("honest");
+    let proof = prove(&inst, &witness()).expect("honest");
 
     let mut io = padded_io();
     io[3] += F::from_u64(1);
     let other = build(&io);
-    assert!(verify(&pp, &other, &proof).is_err());
+    assert!(verify(&other, &proof).is_err());
 }

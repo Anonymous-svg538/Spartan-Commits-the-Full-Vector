@@ -86,12 +86,13 @@ pub fn shape_of(len: usize) -> (usize, usize) {
 /// Generators are indexed by column, so `cols` of them serve any number of rows. They must be
 /// independent: a known discrete-log relation between two of them lets different rows share a
 /// commitment.
+///
+/// What is deliberately not a field: the prover's precomputed tables over `gens`. They are a
+/// cache that cannot change any commitment, so they do not belong to the public parameters;
+/// `commit` builds them where they are used.
 pub struct Params {
     /// One generator per column, so `gens.len() == cols`.
     gens: Vec<Point>,
-    /// Precomputed tables over `gens`, built here so every commit reuses them instead of rebuilding
-    /// the multiples. Variable-time; `docs/divergences.md` entry 3 records the decision.
-    pre: group::Precomp,
     /// Number of rows. The layout is rectangular, so this is also the length of every column, and
     /// `rows * cols` is the number of entries a commitment covers.
     rows: usize,
@@ -155,15 +156,15 @@ impl Commitment {
 }
 
 /// Public parameters for vectors of length `len`, which must be a power of two.
+///
+/// `cols` hash-to-curve derivations and nothing else: no group tables are built here, because the
+/// only consumer of the tables is `commit`, which builds its own. That keeps the parameters cheap
+/// enough for the verifier to derive them inside `protocol::verify` (about 6 ms at `2^20`,
+/// measured 2026-12-10; `docs/notes/2026-12-10-both-sides-derive-the-parameters.md`).
 pub fn setup(len: usize) -> Params {
     let (rows, cols) = shape_of(len);
     let gens = group::generators(SEED, cols);
-    Params {
-        pre: group::Precomp::new(&gens),
-        gens,
-        rows,
-        cols,
-    }
+    Params { gens, rows, cols }
 }
 
 /// Commits to `values` row by row. `values.len()` must equal `rows * cols`.
@@ -177,10 +178,15 @@ pub fn commit(pp: &Params, values: &[F]) -> Commitment {
         pp.rows * pp.cols,
         values.len()
     );
+    // The prover's precomputed tables, built per call instead of living in `Params`: they are a
+    // cache over `pp.gens` that cannot change any commitment, and this is the only call site.
+    // Building them costs about 6 ms and 12 MB at `2^20`, against the ~3 s they save on the
+    // `rows` MSMs below (`docs/divergences.md` entry 3).
+    let pre = group::Precomp::new(&pp.gens);
     // One commitment per row; `pp.rows` is how many there are, this is what they are.
     let commitments = values
         .chunks_exact(pp.cols)
-        .map(|row| group::msm_precomp(&pp.pre, row))
+        .map(|row| group::msm_precomp(&pre, row))
         .collect();
     Commitment(commitments)
 }

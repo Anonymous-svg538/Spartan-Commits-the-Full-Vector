@@ -11,7 +11,7 @@
 //! thirteen-entry witness is refused with both numbers in the message.
 
 use spartan_v1::field::F;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, Shape, TripletMat};
 
 /// Private variables the circuit declares; the cube is the next one that holds them.
@@ -48,9 +48,8 @@ fn a_fourteen_entry_witness_is_not_a_power_of_two_and_still_works() {
     assert_eq!(w.len(), 14);
     assert!(!w.len().is_power_of_two());
 
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest");
-    verify(&pp, &inst, &proof).expect("honest");
+    let proof = prove(&inst, &w).expect("honest");
+    verify(&inst, &proof).expect("honest");
 }
 
 #[test]

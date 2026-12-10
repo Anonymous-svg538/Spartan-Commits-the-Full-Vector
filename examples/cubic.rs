@@ -37,7 +37,7 @@
 use std::process::exit;
 
 use spartan_v1::field::F;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, Shape, TripletMat};
 
 fn main() {
@@ -55,10 +55,8 @@ fn main() {
         }
     };
 
-    let pp = encode(&inst);
-
     let t0 = std::time::Instant::now();
-    let proof = match prove(&pp, &inst, &w) {
+    let proof = match prove(&inst, &w) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("prove failed: {e:?}");
@@ -68,7 +66,7 @@ fn main() {
     let prover = t0.elapsed();
 
     let t1 = std::time::Instant::now();
-    let verdict = verify(&pp, &inst, &proof);
+    let verdict = verify(&inst, &proof);
     let verifier = t1.elapsed();
 
     println!("m = {}, |io| = {}", inst.shape.num_vars, inst.shape.num_io);

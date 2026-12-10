@@ -44,7 +44,7 @@
 use merlin::Transcript;
 use ref_spartan::{Instance as RefInstance, NIZKGens, NIZK};
 use spartan_v1::field::F;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, Shape, TripletMat};
 use std::time::Instant;
 
@@ -94,15 +94,14 @@ fn median(mut xs: Vec<u128>) -> u128 {
 /// This crate on a circuit with `num_io` public entries and `w_len` private variables.
 fn ours(num_io: usize, w_len: usize, runs: usize) -> (usize, usize, u128, u128, usize) {
     let (inst, w) = dense(num_io, w_len);
-    let pp = encode(&inst);
     let (mut tp, mut tv) = (vec![], vec![]);
     let mut bytes = 0;
     for _ in 0..runs {
         let t = Instant::now();
-        let p = prove(&pp, &inst, &w).expect("honest");
+        let p = prove(&inst, &w).expect("honest");
         tp.push(t.elapsed().as_millis());
         let t = Instant::now();
-        verify(&pp, &inst, &p).expect("honest");
+        verify(&inst, &p).expect("honest");
         tv.push(t.elapsed().as_millis());
         bytes = p.byte_len();
     }

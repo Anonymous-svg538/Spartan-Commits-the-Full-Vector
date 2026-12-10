@@ -39,7 +39,7 @@ use sha3::{Digest, Sha3_512};
 
 use spartan_v1::field::{F, ONE, ZERO};
 use spartan_v1::proof::Proof;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::test_support::chain_instance;
 
 /// The group order `ell`, little-endian. Written out rather than derived so that a typo in the
@@ -168,8 +168,7 @@ fn field_fixture() -> String {
 fn proof_bytes_are_pinned() {
     for (scale, want, want_len) in PROOFS {
         let (inst, w) = chain_instance(2, 1usize << scale);
-        let pp = encode(&inst);
-        let proof = prove(&pp, &inst, &w).expect("the fixture witness satisfies the instance");
+        let proof = prove(&inst, &w).expect("the fixture witness satisfies the instance");
         let bytes = proof.to_bytes();
 
         assert_eq!(
@@ -186,7 +185,7 @@ fn proof_bytes_are_pinned() {
         // The pinned bytes must still be the ones the verifier accepts.
         let back = Proof::from_bytes(&bytes).expect("the pinned bytes parse");
         assert_eq!(
-            verify(&pp, &inst, &back),
+            verify(&inst, &back),
             Ok(()),
             "2^{scale}: the pinned bytes must still verify"
         );
@@ -209,8 +208,7 @@ fn field_outputs_are_pinned() {
 fn regenerate() {
     for (scale, _, _) in PROOFS {
         let (inst, w) = chain_instance(2, 1usize << scale);
-        let pp = encode(&inst);
-        let proof = prove(&pp, &inst, &w).expect("honest witness");
+        let proof = prove(&inst, &w).expect("honest witness");
         let bytes = proof.to_bytes();
         println!("    ({scale}, \"{}\", {}),", digest(&[&bytes]), bytes.len());
     }

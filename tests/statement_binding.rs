@@ -13,16 +13,15 @@
 //! `inst`, which nothing in the code stated.
 
 use spartan_v1::field::ONE;
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::r1cs::{Instance, TripletMat};
 use spartan_v1::test_support::chain_instance;
 
 #[test]
 fn a_proof_does_not_transfer_to_a_circuit_that_differs_in_one_entry() {
     let (inst, w) = chain_instance(2, 1 << 8);
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest");
-    assert!(verify(&pp, &inst, &proof).is_ok());
+    let proof = prove(&inst, &w).expect("honest");
+    assert!(verify(&inst, &proof).is_ok());
 
     // Same shape, same `io`, one entry of `A` shifted: the statement the verifier holds is a
     // different circuit, and the matrix digest is what tells the transcript so.
@@ -38,7 +37,7 @@ fn a_proof_does_not_transfer_to_a_circuit_that_differs_in_one_entry() {
         inst.c.clone(),
         inst.io.clone(),
     );
-    assert!(verify(&pp, &other, &proof).is_err());
+    assert!(verify(&other, &proof).is_err());
 
     // The changed circuit is a different statement even though the rest of what the transcript sees
     // (shape, public input) is identical: the digest is the only thing that separates them.
@@ -50,8 +49,7 @@ fn a_proof_does_not_transfer_to_a_circuit_that_differs_in_one_entry() {
 #[test]
 fn a_reordered_matrix_is_the_same_circuit() {
     let (inst, w) = chain_instance(2, 1 << 8);
-    let pp = encode(&inst);
-    let proof = prove(&pp, &inst, &w).expect("honest");
+    let proof = prove(&inst, &w).expect("honest");
 
     // The same triplets in reverse order describe the same matrix -- `M * z` does not care about
     // storage order -- so the digest has to agree, or a prover and a verifier that build the same
@@ -68,5 +66,5 @@ fn a_reordered_matrix_is_the_same_circuit() {
         inst.io.clone(),
     );
     assert_eq!(other.matrices_digest(), inst.matrices_digest());
-    assert!(verify(&pp, &other, &proof).is_ok());
+    assert!(verify(&other, &proof).is_ok());
 }

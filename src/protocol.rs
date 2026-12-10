@@ -249,11 +249,12 @@ pub mod labels {
     pub const PUBLIC_BLOCK: &str = "public_block";
 }
 
-/// The paper's setup step: everything derivable from the instance alone, computed once.
+/// The paper's setup step: everything derivable from the instance alone.
 ///
 /// The paper's setup is one line -- `pp <- PC.Setup(1^lambda, log m); output pp` (Figure 7, printed
 /// p. 20) -- so the protocol's `pp` is the commitment scheme's parameters and nothing more, and this
-/// function returns them directly.
+/// function returns them directly. `prove` receives its `pp` from the caller; `verify` derives its
+/// own copy inside itself, so a caller cannot hand the verifier parameters of its choosing.
 pub fn encode(inst: &Instance) -> hyrax::Params {
     // The paper's setup parameter is a variable count, this one is an entry count: §5.1 (printed
     // p. 20) writes `PC.Setup(1^lambda, log m)`, which covers vectors of length `2^(log m) = m`, and
@@ -429,15 +430,19 @@ fn run_verifier(
 
 /// Steps 1-13 on the prover's side; steps 14-18 are the verifier's alone.
 ///
-/// The argument order is `(parameters, instance, witness)`: the witness last, because it is the only
-/// argument the verifier never sees.
+/// The argument order is `(instance, witness)`: the witness last, because it is the only argument
+/// the verifier never sees. What is *not* an argument: `pp`. The parameters exist only one way --
+/// the paper's setup, `PC.Setup(1^lambda, log m)`, which for this scheme is a pure function of
+/// `m`, and `m` is fixed by the instance -- so this function derives them with [`encode`], exactly
+/// as [`verify`] does. There is no parameter slot for a caller to fill wrongly.
 ///
 /// Returns an error instead of a proof when the witness does not satisfy the instance. The check is
 /// the encoded sum being non-zero: for an unsatisfying witness that sum is zero only with
 /// probability about `log m / |F|`, so the refusal is almost always immediate and never claims more
 /// than it checks.
-pub fn prove(pp: &hyrax::Params, inst: &Instance, w: &[F]) -> Result<Proof, SpartanError> {
-    prove_on(&mut start_transcript(inst), pp, inst, w)
+pub fn prove(inst: &Instance, w: &[F]) -> Result<Proof, SpartanError> {
+    let pp = encode(inst);
+    prove_on(&mut start_transcript(inst), &pp, inst, w)
 }
 
 /// Test hook: the prover of `prove`, except that `lie` may replace sum-check #2's summand.
@@ -449,12 +454,12 @@ pub fn prove(pp: &hyrax::Params, inst: &Instance, w: &[F]) -> Result<Proof, Spar
 /// `tests/lying_prover.rs` is the one caller.
 #[cfg(feature = "test-helpers")]
 pub fn prove_with_lying_sum2(
-    pp: &hyrax::Params,
     inst: &Instance,
     w: &[F],
     mut lie: impl FnMut(&mut ProductSum),
 ) -> Result<Proof, SpartanError> {
-    prove_on_with(&mut start_transcript(inst), pp, inst, w, Some(&mut lie))
+    let pp = encode(inst);
+    prove_on_with(&mut start_transcript(inst), &pp, inst, w, Some(&mut lie))
 }
 
 /// The prover's steps, run on a transcript the caller supplies.
@@ -611,9 +616,15 @@ fn prove_on_with(
 /// whose round counts do. Only a `Proof` assembled in memory can trip any of them -- `from_bytes`
 /// derives all three from the same header.
 ///
-/// Note what is *not* an argument: no challenge, and no `coins`. The challenges exist only one way
-/// -- derived here from the transcript -- so a caller cannot supply a set that suits it.
-pub fn verify(pp: &hyrax::Params, inst: &Instance, proof: &Proof) -> Result<(), SpartanError> {
+/// Note what is *not* an argument: no challenge, no `coins`, and no `pp`. The challenges exist
+/// only one way -- derived here from the transcript -- so a caller cannot supply a set that suits
+/// it. The parameters exist only one way too: the paper's setup is `PC.Setup(1^lambda, log m)` and
+/// this scheme's `pp` is a pure function of `m`, which the absorbed statement already fixes
+/// (`labels::SHAPE`), so this function derives its own copy with [`encode`] -- `cols` hash-to-curve
+/// derivations, about 6 ms at `2^20`, and no group tables -- instead of taking one that a caller
+/// could pass wrong. The prover still takes `pp` as an argument ([`prove`]): it derived one to
+/// commit with, and the paper's syntax passes it. The verifier has nothing to receive.
+pub fn verify(inst: &Instance, proof: &Proof) -> Result<(), SpartanError> {
     let s = inst.shape.s();
 
     if proof.rounds_g.len() != s || proof.rounds_m.len() != s {
@@ -641,7 +652,10 @@ pub fn verify(pp: &hyrax::Params, inst: &Instance, proof: &Proof) -> Result<(), 
         });
     }
 
-    verify_on(&mut start_transcript(inst), pp, inst, proof)
+    // Derive the parameters rather than receive them: they are `f(m)`, and `m` is bound in the
+    // transcript before any message. See the doc comment.
+    let pp = encode(inst);
+    verify_on(&mut start_transcript(inst), &pp, inst, proof)
 }
 
 /// The verifier's steps, run on a transcript the caller supplies -- the mirror of `prove_on`.
@@ -874,9 +888,8 @@ mod tests {
     #[test]
     fn an_honest_proof_verifies() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let proof = prove(&pp, &inst, &w).expect("the witness satisfies the instance");
-        assert_eq!(verify(&pp, &inst, &proof), Ok(()));
+        let proof = prove(&inst, &w).expect("the witness satisfies the instance");
+        assert_eq!(verify(&inst, &proof), Ok(()));
     }
 
     #[test]
@@ -887,9 +900,8 @@ mod tests {
             !inst.is_satisfied(&inst.z(&w)),
             "the test witness must be wrong"
         );
-        let pp = encode(&inst);
         assert_eq!(
-            prove(&pp, &inst, &w),
+            prove(&inst, &w),
             Err(SpartanError::InstanceUnsatisfied),
             "a prover must refuse to prove a false statement"
         );
@@ -926,15 +938,14 @@ mod tests {
         // no longer serialises into something parseable. The instance still supplies `log m`, and
         // `verify` refuses the extra round first, before the shapes are looked at.
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let s = proof.rounds_g.len();
 
         proof.rounds_g.push(proof.rounds_g[0].clone());
         proof.rounds_m.push(proof.rounds_m[0].clone());
 
         assert_eq!(
-            verify(&pp, &inst, &proof),
+            verify(&inst, &proof),
             Err(SpartanError::RoundCountMismatch {
                 rounds: s + 1,
                 challenges: s,
@@ -948,15 +959,14 @@ mod tests {
         // proofs do not match `s`. `verify` turns that into an error instead of letting the
         // commitment layer assert, or the halving loop index past the end.
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let honest = prove(&pp, &inst, &w).expect("honest");
+        let honest = prove(&inst, &w).expect("honest");
 
         let mut short_commitment = honest.clone();
         let (rows, cols) = hyrax::shape_of(inst.shape.num_vars);
         short_commitment.commitment = hyrax::Commitment::from_bytes(&vec![0u8; (rows - 1) * 32])
             .expect("zeros are canonical");
         assert!(matches!(
-            verify(&pp, &inst, &short_commitment),
+            verify(&inst, &short_commitment),
             Err(SpartanError::ProofMalformed { .. })
         ));
 
@@ -966,7 +976,7 @@ mod tests {
         short_eval.eval =
             hyrax::EvalProof::from_bytes(&bytes, cols / 2).expect("zeros are canonical");
         assert!(matches!(
-            verify(&pp, &inst, &short_eval),
+            verify(&inst, &short_eval),
             Err(SpartanError::ProofMalformed { .. })
         ));
 
@@ -975,7 +985,7 @@ mod tests {
         short_public.public_eval =
             hyrax::EvalProof::from_bytes(&bytes, cols / 2).expect("zeros are canonical");
         assert!(matches!(
-            verify(&pp, &inst, &short_public),
+            verify(&inst, &short_public),
             Err(SpartanError::ProofMalformed { .. })
         ));
     }
@@ -983,31 +993,29 @@ mod tests {
     #[test]
     fn a_tampered_v_abc_is_rejected() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         proof.v_abc[1] += ONE;
-        assert_eq!(verify(&pp, &inst, &proof), Err(SpartanError::ClaimMismatch));
+        assert_eq!(verify(&inst, &proof), Err(SpartanError::ClaimMismatch));
     }
 
     #[test]
     fn a_tampered_rounds_g_is_rejected() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let mut samples = proof.rounds_g[1].samples().to_vec();
         samples[0] += ONE;
         proof.rounds_g[1] = RoundPoly::new(samples);
         // Rejected, and *where* it is rejected is not part of the contract: the altered message also
         // alters the challenge derived from it, so the break surfaces at the next round rather than
         // at the final comparison.
-        assert!(verify(&pp, &inst, &proof).is_err());
+        assert!(verify(&inst, &proof).is_err());
     }
 
     #[test]
     fn a_tampered_commitment_is_rejected() {
         let (inst, w) = honest_run();
         let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let mut other_z = inst.z(&w);
         other_z[0] += ONE;
         proof.commitment = hyrax::commit(&pp, &other_z);
@@ -1016,34 +1024,29 @@ mod tests {
         // sum-check #1's round check (the steps 5 and 7 block, `RoundCheckFailed`), not from the
         // evaluation proof of steps 12-14. Which round trips it is not part of the contract -- only
         // that the proof is refused.
-        assert!(verify(&pp, &inst, &proof).is_err());
+        assert!(verify(&inst, &proof).is_err());
     }
 
     #[test]
     fn a_tampered_rounds_m_is_rejected() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let mut samples = proof.rounds_m[1].samples().to_vec();
         samples[0] += ONE;
         proof.rounds_m[1] = RoundPoly::new(samples);
         // Same shape as `a_tampered_rounds_g_is_rejected`: the altered message moves the challenge
         // derived from it, so which round trips is not part of the contract.
-        assert!(verify(&pp, &inst, &proof).is_err());
+        assert!(verify(&inst, &proof).is_err());
     }
 
     #[test]
     fn a_tampered_v_z_is_rejected() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         proof.v_z += ONE;
         // `v_z` is absorbed after the last challenge is drawn, so a wrong value moves nothing else:
         // the rejection is stable and comes from the evaluation proof of steps 12-14.
-        assert_eq!(
-            verify(&pp, &inst, &proof),
-            Err(SpartanError::CommitmentMismatch)
-        );
+        assert_eq!(verify(&inst, &proof), Err(SpartanError::CommitmentMismatch));
     }
 
     #[test]
@@ -1053,8 +1056,7 @@ mod tests {
         // dot-product argument then fails at its closing equation, which `eval_verify` reports as
         // `false`, i.e. `CommitmentMismatch` here.
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let (_, cols) = hyrax::shape_of(inst.shape.num_vars);
 
         let mut bytes = proof.eval.to_bytes();
@@ -1064,10 +1066,7 @@ mod tests {
         bytes[64..96].copy_from_slice(&la.to_bytes());
         proof.eval = hyrax::EvalProof::from_bytes(&bytes, cols).expect("still canonical");
 
-        assert_eq!(
-            verify(&pp, &inst, &proof),
-            Err(SpartanError::CommitmentMismatch)
-        );
+        assert_eq!(verify(&inst, &proof), Err(SpartanError::CommitmentMismatch));
     }
 
     #[test]
@@ -1077,8 +1076,7 @@ mod tests {
         // has to come from step 15. Without this test the field could be dropped from `verify` and every
         // other test would still be green.
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let mut proof = prove(&pp, &inst, &w).expect("honest");
+        let mut proof = prove(&inst, &w).expect("honest");
         let (_, cols) = hyrax::shape_of(inst.shape.num_vars);
 
         let mut bytes = proof.public_eval.to_bytes();
@@ -1090,7 +1088,7 @@ mod tests {
 
         // Step 15 reports `ClaimMismatch`: what fails is the claim that the public part of the
         // committed vector takes the value the verifier computed, not the commitment itself.
-        assert_eq!(verify(&pp, &inst, &proof), Err(SpartanError::ClaimMismatch));
+        assert_eq!(verify(&inst, &proof), Err(SpartanError::ClaimMismatch));
     }
 
     #[test]
@@ -1144,8 +1142,7 @@ mod tests {
         // verifier that did not compare the block would read a proof about some `io'` as a proof
         // about its own `io`.
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
-        let proof = prove(&pp, &inst, &w).expect("honest");
+        let proof = prove(&inst, &w).expect("honest");
 
         let mut other_io = inst.io.clone();
         other_io[0] += ONE;
@@ -1158,13 +1155,12 @@ mod tests {
         );
         // A different `io` changes the absorbed statement, hence the challenges, hence the
         // sum-check; the public-block comparison is the last line of defence, not the first.
-        assert!(verify(&pp, &other, &proof).is_err());
+        assert!(verify(&other, &proof).is_err());
     }
 
     #[test]
     fn the_absorption_order_is_the_declared_one() {
         let (inst, w) = honest_run();
-        let pp = encode(&inst);
         let s = inst.shape.s();
 
         // The recorded steps as `(label, is_fold)`, so both walks can be compared with the list below.
@@ -1185,6 +1181,7 @@ mod tests {
         let mut t = Transcript::new(b"spartan_v1");
         t.record();
         absorb_statement(&mut t, &inst);
+        let pp = encode(&inst);
         let proof = prove_on(&mut t, &pp, &inst, &w).expect("honest");
         let got = labelled(&t);
 

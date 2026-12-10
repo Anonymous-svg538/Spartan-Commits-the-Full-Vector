@@ -9,21 +9,20 @@
 
 use spartan_v1::errors::SpartanError;
 use spartan_v1::field::ONE;
-use spartan_v1::protocol::{encode, prove, prove_with_lying_sum2, verify};
+use spartan_v1::protocol::{prove, prove_with_lying_sum2, verify};
 use spartan_v1::test_support::chain_instance;
 
 #[test]
 fn a_lying_sum2_is_caught_by_the_final_comparison() {
     let (inst, w) = chain_instance(2, 1 << 8);
-    let pp = encode(&inst);
 
-    let honest = prove(&pp, &inst, &w).expect("the instance is satisfiable");
-    assert!(verify(&pp, &inst, &honest).is_ok());
+    let honest = prove(&inst, &w).expect("the instance is satisfiable");
+    assert!(verify(&inst, &honest).is_ok());
 
     // Scale one of the two factors of `M = weights * Z` by two: same degree, well-formed round
     // messages, and a polynomial whose value at `r_y` is not the matrix combination the verifier
     // computes.
-    let lying = prove_with_lying_sum2(&pp, &inst, &w, |s| s.scale_plus(ONE + ONE))
+    let lying = prove_with_lying_sum2(&inst, &w, |s| s.scale_plus(ONE + ONE))
         .expect("the lying prover still produces a proof");
 
     // Everything the transcript binds before sum-check #2 is unchanged, so the lie is the only
@@ -36,5 +35,5 @@ fn a_lying_sum2_is_caught_by_the_final_comparison() {
     assert_eq!(lying.rounds_m.len(), honest.rounds_m.len());
     assert_ne!(lying.rounds_m[0].samples(), honest.rounds_m[0].samples());
 
-    assert_eq!(verify(&pp, &inst, &lying), Err(SpartanError::ClaimMismatch));
+    assert_eq!(verify(&inst, &lying), Err(SpartanError::ClaimMismatch));
 }

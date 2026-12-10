@@ -48,7 +48,7 @@
 
 use std::time::Instant;
 
-use spartan_v1::protocol::{encode, prove, verify};
+use spartan_v1::protocol::{prove, verify};
 use spartan_v1::test_support::chain_instance;
 
 const M: usize = 1 << 20;
@@ -69,7 +69,6 @@ fn the_2_20_numbers() {
     let (m, runs) = if release { (M, RUNS) } else { (M_DEBUG, 1) };
 
     let (inst, w) = chain_instance(2, m);
-    let pp = encode(&inst);
 
     let mut prover_ms = Vec::with_capacity(runs);
     let mut verifier_ms = Vec::with_capacity(runs);
@@ -77,11 +76,11 @@ fn the_2_20_numbers() {
 
     for run in 1..=runs {
         let t0 = Instant::now();
-        let proof = prove(&pp, &inst, &w).expect("the fixture satisfies its instance");
+        let proof = prove(&inst, &w).expect("the fixture satisfies its instance");
         prover_ms.push(t0.elapsed().as_millis());
 
         let t1 = Instant::now();
-        verify(&pp, &inst, &proof).expect("an honest proof verifies");
+        verify(&inst, &proof).expect("an honest proof verifies");
         verifier_ms.push(t1.elapsed().as_millis());
 
         bytes = proof.byte_len();
