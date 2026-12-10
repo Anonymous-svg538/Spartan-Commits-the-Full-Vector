@@ -159,6 +159,9 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 
 # 同表的 2^10 各行（廉价规模上的 release 计时，一秒内）
 BOUNDARY_SCALE=10 cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+# 以上命令按 git-bash 书写（见"环境"）；PowerShell 里行首环境变量前缀不成立，改用
+# $env:BOUNDARY_SCALE = "10"（只作用于当前窗口）先设再跑，或经
+# cmd /c "set BOUNDARY_SCALE=10&& cargo test ..." 中转
 
 # 性质检验：随机实例必须通过，翻转一位必须不通过，解析器必须是全函数
 cargo test --test properties
@@ -499,6 +502,9 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 
 # The 2^10 rows of the same table (release timings at the cheap scale, under a second)
 BOUNDARY_SCALE=10 cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ignored --nocapture
+# The commands are git-bash (see Environment); PowerShell has no inline env prefix, so set it
+# first with $env:BOUNDARY_SCALE = "10" (this window only), or go through
+# cmd /c "set BOUNDARY_SCALE=10&& cargo test ..."
 
 # Property tests: a random instance must verify, a flipped bit must not, the parser must be total
 cargo test --test properties
