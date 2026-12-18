@@ -218,7 +218,7 @@ fuzz 目标位于 `fuzz/` 且被排除在工作区外，因此从不随套件运
 
 ### 致谢
 
-本实现、笔记与审计在 Hermes agent 框架（运行 DeepSeek 模型）协助下起草；每个设计决定与每个发布数字都经作者核验。
+本实现、笔记与审计在 Hermes agent 框架（运行 DeepSeek 模型）协助下起草；每个设计决定与每个发布数字都经作者核验——唯二例外是模糊测试与变异测试工具（`fuzz/` 与 `scripts/mutate.py`），由 AI agent 产出、未经人工审核，其发布结果为机器运行所得。
 
 ### 许可证
 
@@ -583,7 +583,7 @@ used for differential testing lives in the separate `difftest/` crate (pinned to
 
 ## Acknowledgments
 
-The implementation, its notes and its audits were drafted with the assistance of the Hermes agent framework (running DeepSeek models); every design decision and published number was verified by the author.
+The implementation, its notes and its audits were drafted with the assistance of the Hermes agent framework (running DeepSeek models); every design decision and published number was verified by the author, except the fuzz and mutation tooling (`fuzz/` and `scripts/mutate.py`), which was produced by the AI agent without manual review and whose published results are machine-run.
 
 ## License
 
