@@ -1,9 +1,9 @@
-# Q&A with a Human Reader
+# Q&A with a Friend
 
 > 本文为双语：中文在前，英文在后。This document is bilingual: the Chinese version comes first, the English version follows below.
 
-这是一位不读证明的人类读者（朋友）对本工程提出的五个问题，以及作者的回答。回答经语言整理：语句经过润色，原意未变。
-A human reader who will never read the proof (a friend) asked these five questions about this crate, and the author answered them. The answers' wording has been polished; the meaning is unchanged.
+这是一位懂零知识证明的朋友对本工程提出的五个问题，以及作者的回答。回答经语言整理：语句经过润色，原意未变。
+A friend with a zero-knowledge background asked these five questions about this crate, and the author answered them. The answers' wording has been polished; the meaning is unchanged.
 
 ## 问题与回答 / Questions and Answers
 
