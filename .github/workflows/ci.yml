@@ -1,0 +1,27 @@
+# The repo's own gate, on GitHub's machines.
+#
+# Locally this is `python scripts/check.py` (fast: fmt, clippy, doc, tests, benches).
+# The slow `--full` layer (2^20 measurement, mutation, difftest + timing) stays local:
+# it prints same-machine numbers that mean nothing on a shared runner.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to the same compiler as rust-toolchain.toml; the published numbers
+      # depend on the compiler, so CI must not drift from the repo pin.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
+          components: clippy, rustfmt
+
+      - name: Run the repository gate
+        run: python3 scripts/check.py

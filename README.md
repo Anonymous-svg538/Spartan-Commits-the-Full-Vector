@@ -1,5 +1,7 @@
 # Spartan V1
 
+[![CI](https://github.com/Anonymous-svg538/Spartan-Commits-the-Full-Vector/actions/workflows/ci.yml/badge.svg)](https://github.com/Anonymous-svg538/Spartan-Commits-the-Full-Vector/actions/workflows/ci.yml)
+
 > **This README is bilingual: the Chinese version comes first, the English original follows below.**
 > 本 README 为双语：中文版在前，英文原文在后。
 
