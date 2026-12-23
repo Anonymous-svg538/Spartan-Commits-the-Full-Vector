@@ -27,7 +27,9 @@ two rows, both from the same difftest run on the same machine.
   boundary section gained an explanatory paragraph on the padding boundary; the WLOG
   `|w| = |io| + 1` sits on printed page 20 of the paper.
 - Status was trimmed to one sentence; the Documentation section became a Change log pointing at
-  `docs/notes/` (163 files at the time); Running keeps the three mainstream blocks from 12-22.
+  `docs/notes/` (163 files at the time). Running lists only the commands worth showing: the cost
+  benches, the differential tests and fuzz -- not the gate script, not the demo, not the
+  per-ignored-test enumeration.
 - The English half was rebuilt as a full mirror of the Chinese half: one paragraph per line, a
   language tag on every code fence, no mid-sentence line breaks. The bilingual parity check
   (2^N tokens, dates, commands) is the empty-set proof.
