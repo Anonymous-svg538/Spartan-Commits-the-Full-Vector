@@ -1,0 +1,83 @@
+name: Overlap check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - ".github/workflows/overlap.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  overlap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java (jPlag 5.1.0 needs Java 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Fetch the pinned upstream
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/microsoft/Spartan upstream
+          git -C upstream checkout --quiet d62b961
+
+      - name: Run jPlag
+        run: |
+          set -euo pipefail
+          curl -sL -o jplag.jar \
+            https://github.com/jplag/JPlag/releases/download/v5.1.0/jplag-5.1.0-jar-with-dependencies.jar
+          mkdir -p sub/ours sub/upstream
+          cp -r src/. sub/ours/
+          cp -r upstream/src/. sub/upstream/
+          java -jar jplag.jar -l rust -r result sub/ours sub/upstream
+
+      - name: Summarize the cross-repository comparisons
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import json, zipfile
+          z = zipfile.ZipFile("result.zip")
+          cross = []
+          for name in z.namelist():
+              if not name.endswith(".json") or name.rsplit("/", 1)[-1] in (
+                  "overview.json", "options.json", "submissionFileIndex.json"):
+                  continue
+              base = name.rsplit("/", 1)[-1][:-5]
+              a, b = base.split("-", 1)
+              if not ((a.startswith("ours") and b.startswith("upstream"))
+                      or (a.startswith("upstream") and b.startswith("ours"))):
+                  continue
+              d = json.loads(z.read(name))
+              sim = d.get("similarities", {})
+              avg = sim.get("AVG") if isinstance(sim, dict) else None
+              cross.append((avg or 0.0, base))
+          cross.sort(reverse=True)
+          print(f"Compared {len(cross)} cross-repository file pairs")
+          print(f"Highest average similarity: {cross[0][0]:.2f}% ({cross[0][1]})")
+          print("Top five:")
+          for avg, base in cross[:5]:
+              print(f"  {avg:6.2f}%  {base}")
+          with open("overlap-summary.txt", "w") as fh:
+              fh.write(f"pairs={len(cross)}\n")
+              fh.write(f"max_avg={cross[0][0]:.2f}\n")
+              fh.write(f"max_pair={cross[0][1]}\n")
+          PYEOF
+          cat overlap-summary.txt >> "$GITHUB_STEP_SUMMARY"
+          cat overlap-summary.txt
+
+      - name: Upload the jPlag report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jplag-overlap-report
+          path: |
+            result.zip
+            overlap-summary.txt
+          if-no-files-found: error
