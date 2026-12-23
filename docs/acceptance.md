@@ -129,6 +129,10 @@ cargo test --manifest-path difftest/Cargo.toml --release
 | proof size | <= 96 KB | ~48 KB | **38,820 B** every run -- 0.79x, met |
 | verifier | O(n) (the NIZK tier claims nothing better) | 366 ms at 2^20 | **209 ms median** [208, 211] -- **0.57x**, no threshold |
 
+The thresholds stay anchored to the paper's published numbers: they are immutable constants, which
+is what a threshold needs. The like-for-like comparison is the same-machine difftest run, quoted in
+the README's Cost section.
+
 Run (one test, five runs, about 25 s; a debug build runs once at `2^12` instead and labels it a smoke run,
 because the same five proofs at `2^20` take about 40 minutes unoptimized and a debug number is not
 quotable):

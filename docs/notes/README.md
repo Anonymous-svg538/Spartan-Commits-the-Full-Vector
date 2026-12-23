@@ -174,6 +174,8 @@ it explains.
 | `2026-12-07-upstream-is-not-a-reference.md` | The ruling that microsoft/Spartan is a comparison baseline, not a reference: the term swept from README, docs, audit, difftest and seven notes |
 | `2026-12-10-both-sides-derive-the-parameters.md` | `prove` and `verify` no longer take `pp`: both derive it from the instance (it is f(m), m already bound by the transcript); `Params` drops the precomputation cache and `commit` builds the tables per call -- the options table and the 5.6/6.1 ms measurements |
 | `2026-12-10-the-run-commands-name-their-shell.md` | the README run commands are git-bash; the one shell-specific construct (`BOUNDARY_SCALE=10` inline prefix) now carries its PowerShell equivalent, verified as written |
+| `2026-12-22-the-bench-still-ran-the-distributed-g.md` | The bench measured the five-table distributed G for three weeks after the prover factored it into four; `g_shape` and `passes_g` fixed, re-measured (0.16 s at 2^18) |
+| `2026-12-23-the-readme-compares-against-upstream-only.md` | The cost table loses the paper row and becomes a same-run difftest pair; per-row dates dropped, machine stated once, English half rebuilt as a full mirror |
 
 Notes that end with an "open question" section are decisions still pending; `README.md` in the
 repository root lists what each acceptance layer currently covers. All dates in the notes are
