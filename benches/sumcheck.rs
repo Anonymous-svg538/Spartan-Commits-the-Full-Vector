@@ -4,11 +4,11 @@
 //! those elements: `round_samples(deg)` walks half the pairs once, reading both halves of every
 //! factor's table, and the bind that follows walks them again, so one round is two traversals per
 //! factor rather than one per sample per factor. The arithmetic ratio between the two shapes is
-//! still the interesting part: five factors and `deg = 3` for `G`, two and `deg = 2` for `M`. An
+//! still the interesting part: four tables and `deg = 3` for `G`, two and `deg = 2` for `M`. An
 //! invocation over `k` variables visits
 //! `2^k + 2^(k-1) + ... + 2 = 2^(k+1) - 2` entries, so the first round is almost exactly half of the
 //! invocation (50.0% from k = 14 up). That is linear in `m`, not `m log m`. The two invocations of §5.1 differ in both
-//! terms -- five factors and `deg = 3` for `G`, two factors and `deg = 2` for `M` -- and the ratio
+//! terms -- four tables and `deg = 3` for `G`, two tables and `deg = 2` for `M` -- and the ratio
 //! of those constants, not the degree alone, is the gap this bench shows.
 //!
 //! `harness = false`, so this is a plain program: `cargo bench --bench sumcheck` runs it and prints
@@ -27,8 +27,10 @@
 //! tables in the real prover -- `(Az)~`, `(Bz)~`, `(Cz)~`, `eq~(tau, .)` from the instance -- is
 //! `encoding`'s sparse matrix-vector work, `O(n)` in the non-zeros, and it is not in these numbers.
 //! Read the table as "the cost of the sum-check given its factors". Its share of the end-to-end
-//! prover has to be scaled by hand: at `2^18` the two invocations together take about 1.1 s, and
-//! since the law is linear, `2^20` is about 4.3 s against a 23.4 s prover. The rest is the
+//! prover has to be scaled by hand: at `2^18` the two invocations together take about 0.16 s
+//! (measured 2026-12-22 UTC+8, the four-table shape), and since the law is linear, `2^20` is about
+//! 0.63 s. The real prover's stage split records 0.79 s for the two sum-checks at `2^20` (README,
+//! 2026-12-03 UTC+8) -- the gap is the tables the bench starts from, built there. The rest is the
 //! commitment layer's MSM and the two evaluation arguments, which is where a large speedup would
 //! have to come from -- and where it costs a security property, not just effort.
 //!
@@ -42,10 +44,11 @@ use std::time::Instant;
 use spartan_v1::field::F;
 use spartan_v1::sumcheck::{prove, ProductSum};
 
-/// §5.1's first invocation: `(Az)~(Bz)~eq~(tau,.) - (Cz)~eq~(tau,.)`, i.e. three plus-factors and
-/// two minus-factors, degree 3.
+/// §5.1's first invocation: `eq~(tau, .) * ((Az)~ * (Bz)~ - (Cz)~)`, i.e. one common factor,
+/// two plus-factors and one minus-factor, degree 3.
 const G_DEGREE: usize = 3;
-/// §5.1's second invocation: `w~ * Z~`, two plus-factors and nothing subtracted, degree 2.
+/// §5.1's second invocation: the merged matrix weights times `Z`,
+/// `(r_A A + r_B B + r_C C)(r_x, .) * Z(.)`, two plus-factors and nothing subtracted, degree 2.
 const M_DEGREE: usize = 2;
 
 fn main() {
@@ -104,7 +107,7 @@ fn main() {
     }
     // Arithmetic per entry, not traversals: one pass now serves every sample, so the two shapes are
     // separated by how many multiplications each sample needs -- `deg * factors`.
-    let passes_g = (G_DEGREE * 5) as f64;
+    let passes_g = (G_DEGREE * 4) as f64;
     let passes_m = (M_DEGREE * 2) as f64;
     println!();
     println!(
@@ -155,7 +158,7 @@ fn tables(n: usize, count: usize) -> Vec<Vec<F>> {
 }
 
 fn g_shape(n: usize) -> ProductSum {
-    ProductSum::new(tables(n, 3), tables(n, 2))
+    ProductSum::with_common(tables(n, 1), tables(n, 2), tables(n, 1))
 }
 
 fn m_shape(n: usize) -> ProductSum {
