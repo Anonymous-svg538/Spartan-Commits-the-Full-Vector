@@ -113,11 +113,17 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 本工程目前进行了七项优化，每项对应`docs/notes`中的一份记录，详情见对应的记录文件。
 
 ① `2026-12-03-the-msm-was-70-percent.md`
+
 ② `2026-12-03-the-sumcheck-single-pass.md`
+
 ③ `2026-12-03-the-intermediates-that-were-recomputed.md`
+
 ④ `2026-12-03-pulling-the-factor-out.md`
+
 ⑤ `2026-12-03-the-generators-are-the-reusable-intermediate.md`
+
 ⑥ `2026-12-03-the-check-that-was-a-second-traversal.md`
+
 ⑦ `2026-12-03-a-second-field-that-is-4-5x-faster.md`
 
 ### 使用说明
@@ -348,11 +354,17 @@ The overlap with the upstream is measured by this repository's overlap workflow 
 Seven optimizations have been made, each with a note in `docs/notes`:
 
 ① `2026-12-03-the-msm-was-70-percent.md`
+
 ② `2026-12-03-the-sumcheck-single-pass.md`
+
 ③ `2026-12-03-the-intermediates-that-were-recomputed.md`
+
 ④ `2026-12-03-pulling-the-factor-out.md`
+
 ⑤ `2026-12-03-the-generators-are-the-reusable-intermediate.md`
+
 ⑥ `2026-12-03-the-check-that-was-a-second-traversal.md`
+
 ⑦ `2026-12-03-a-second-field-that-is-4-5x-faster.md`
 
 ## Try it
