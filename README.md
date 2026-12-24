@@ -148,7 +148,7 @@ cargo test
 
 ### 本实现不做什么
 
-- **不零知识。** v1 是非 ZK 内核；三处泄露点及其代价在 `docs/zk-gap.md`。
+- **不零知识。** v1 是非 ZK 内核。
 - **无 §6 计算承诺**，因此验证对陈述是线性的而非次线性。这就是本档与论文完整 SNARK 的差距。
 - **无 §7 SPARK**（数据并行与 RAM 证明），也**无 §8 零知识变换**。
 ### 测试环境
@@ -389,7 +389,7 @@ The implementation was developed from 2026-11-16 onward as a local project, and 
 
 ## What this does not do
 
-- **No zero knowledge.** v1 is the non-ZK kernel; the three leakage points and their cost are in `docs/zk-gap.md`.
+- **No zero knowledge.** v1 is the non-ZK kernel.
 - **No §6 computation commitment**, so verification is linear in the statement rather than sublinear. That is the difference between this tier and the paper's full SNARK.
 - **No §7 SPARK** (data-parallel and RAM proofs) and **no §8 zero-knowledge transform**.
 
