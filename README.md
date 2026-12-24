@@ -24,7 +24,7 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 
 **本 crate 把整个 `Z = (io, 1, w)` 作为一个 `m = 2^s` 项的向量来承诺**——公共块 `(io, 1)` 先补零到 2 的幂，`m` 再取下一个 2 的幂。没有任何东西需要重建，因此闭式被**公共块检查**取代：验证者在 transcript 选定的、前导坐标为零的点上求值承诺向量，并经第二次求值证明与自己持有的 `(io, 1)` 的延拓比较。
 
-动机是解除论文对见证长度的限制：论文的布局要求 `|w| <= m/2`，于是 `2^20` 个见证在那边会被逼到 `m = 2^21`，且每个夹具都必须虚构一个 `m/2` 大小的公共块；本布局让 `m` 跟随电路本身      （`|w| = 2^20 - 16` 时仍是 `m = 2^20`）。代价是用一个限制换另一个限制，外加一步：承诺覆盖 `m` 项而非 `m/2`；公共块检查是第二次求值证明（`2^20` 时 +1,280 B）；公共块本身必须是 2 的幂——这是论文没有的、对 `|io|` 的约束，`k/|F|` 可靠性项（`k = log2(|io| + 1)`）正由此而来。完整账目：`docs/divergences.md` 第 1 条。
+动机是解除论文对见证长度的限制：论文的布局要求 `|w| <= m/2`，于是 `2^20` 个见证在那边会被逼到 `m = 2^21`，且每个夹具都必须虚构一个 `m/2` 大小的公共块；本布局让 `m` 跟随电路本身      （`|w| = 2^20 - 16` 时仍是 `m = 2^20`）。代价是用一个限制换另一个限制，外加一步：承诺覆盖 `m` 项而非 `m/2`；公共块检查是第二次求值证明（`2^20` 时 +1,280 B）；公共块本身必须是 2 的幂——这是论文没有的、对 `|io|` 的约束。
 
 ### 本实现与`microsoft/Spartan`的开销比（difftest/tests/diff.rs）
 
@@ -259,7 +259,7 @@ Z(r_y) = (1 - r_y[0]) * w~(r_y[1..]) + r_y[0] * (io,1)~(r_y[1..])
 
 **This crate commits to all of `Z = (io, 1, w)` as one vector of `m = 2^s` entries** -- the public block `(io, 1)` rounded up to a power of two, then `m` the next power of two. Nothing is left to rebuild, so the closed form is replaced by a **public-block check**: the verifier evaluates the committed vector at a transcript-chosen point whose leading coordinates are zero and compares it with its own `(io, 1)`'s extension, through a second evaluation proof.
 
-The motivation was to lift the paper's restriction on the witness length: the paper's layout needs `|w| <= m/2`, so a `2^20` witness forces `m = 2^21` there and every fixture has to invent a public block of size `m/2`; this layout lets `m` follow the circuit as written (`|w| = 2^20 - 16` keeps `m = 2^20`). The cost is one restriction traded for another, plus one extra step: the commitment covers `m` entries instead of `m/2`; the public-block check is a second evaluation proof (+1,280 B at `2^20`); and the block itself must be a power of two -- a constraint on `|io|` where the paper had none -- which is where the `k/|F|` soundness term (`k = log2(|io| + 1)`) comes from. The full accounting: `docs/divergences.md` entry 1.
+The motivation was to lift the paper's restriction on the witness length: the paper's layout needs `|w| <= m/2`, so a `2^20` witness forces `m = 2^21` there and every fixture has to invent a public block of size `m/2`; this layout lets `m` follow the circuit as written (`|w| = 2^20 - 16` keeps `m = 2^20`). The cost is one restriction traded for another, plus one extra step: the commitment covers `m` entries instead of `m/2`; the public-block check is a second evaluation proof (+1,280 B at `2^20`); and the block itself must be a power of two -- a constraint on `|io|` where the paper had none.
 
 ## Cost: this crate against `microsoft/Spartan` (difftest/tests/diff.rs)
 
