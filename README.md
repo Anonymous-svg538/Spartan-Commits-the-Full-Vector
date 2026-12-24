@@ -96,6 +96,30 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 ```
 在自己的设备上复测开销，因为环境不同，具体数据可能有极大的区别。
 
+### 差异的原因
+
+首先声明，两边都没有实现论文的 §6 计算承诺，两边的验证者都读完整实例，验证时间都是线性的，另外，用于对照的上游工程`microsoft/Spartan`实现了零知识，而本工程没有实现零知识，下列是可能的导致上述比较结果的原因。
+
+1. 本工程承诺的是完整的向量`Z`，而不只是对照工程承诺的长度为完整向量一半的见证部分，这增加了时间开销。
+2. 在对完整向量承诺后，本工程的验证者需要检查被承诺的`Z`的公共块(io,1)是否等于声称的，增加了进行额外的一次Hyrax承诺方案的求值证明，这导致了证明者的时间开销和证明大小的上升。
+3. 本工程未实现零知识，没有会增大证明的那些部分。
+
+### 与对照工程的重叠
+
+与对照工程的重叠由本仓库的 overlap workflow 实测（jPlag 5.1.0，rust，对照版本d62b961）：238 个跨仓库文件对，最高平均相似度 0.38%，无一对超过 0.5%。
+
+### 优化项
+
+本工程目前进行了七项优化，每项对应`docs/notes`中的一份记录，详情见对应的记录文件。
+
+① `2026-12-03-the-msm-was-70-percent.md`
+② `2026-12-03-the-sumcheck-single-pass.md`
+③ `2026-12-03-the-intermediates-that-were-recomputed.md`
+④ `2026-12-03-pulling-the-factor-out.md`
+⑤ `2026-12-03-the-generators-are-the-reusable-intermediate.md`
+⑥ `2026-12-03-the-check-that-was-a-second-traversal.md`
+⑦ `2026-12-03-a-second-field-that-is-4-5x-faster.md`
+
 ### 使用说明
 
 在仓库根目录运行
@@ -306,6 +330,30 @@ cargo test --manifest-path difftest/Cargo.toml --release --test boundary -- --ig
 ```
 
 Costs can differ greatly on other hardware.
+
+## Why the differences are what they are
+
+Neither side implements the paper's §6 computation commitment; both verifiers read the whole instance, and both verification times are linear. Also, the upstream `microsoft/Spartan` used for comparison implements zero knowledge, while this crate does not. The following are possible reasons for the differences above.
+
+1. This crate commits to the full vector `Z`, not just the witness part at half the full length that the upstream commits to. This adds time.
+2. With the full vector committed, this crate's verifier must check that the public block `(io, 1)` of the committed `Z` equals what was claimed, which requires one extra evaluation proof in the Hyrax commitment scheme. This adds prover time and proof size.
+3. This crate has no zero knowledge, so it does not have the parts that would enlarge the proof.
+
+## The overlap with upstream
+
+The overlap with the upstream is measured by this repository's overlap workflow (jPlag 5.1.0, rust, upstream revision d62b961): 238 cross-repository file pairs, the highest average similarity 0.38%, none above 0.5%.
+
+## Optimizations
+
+Seven optimizations have been made, each with a note in `docs/notes`:
+
+① `2026-12-03-the-msm-was-70-percent.md`
+② `2026-12-03-the-sumcheck-single-pass.md`
+③ `2026-12-03-the-intermediates-that-were-recomputed.md`
+④ `2026-12-03-pulling-the-factor-out.md`
+⑤ `2026-12-03-the-generators-are-the-reusable-intermediate.md`
+⑥ `2026-12-03-the-check-that-was-a-second-traversal.md`
+⑦ `2026-12-03-a-second-field-that-is-4-5x-faster.md`
 
 ## Try it
 

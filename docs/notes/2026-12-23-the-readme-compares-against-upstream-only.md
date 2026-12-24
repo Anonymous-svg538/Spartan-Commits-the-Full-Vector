@@ -46,3 +46,37 @@ From the author's 2026-12-23 run: prover 4.068 s vs 3.246 s (1.3x), verifier 227
 and the README says so next to the table rather than once somewhere else. When the author strips
 dates and harnesses from a published table, record the new ruling in the skill instead of
 re-adding them.
+
+## Second round: the overlap measurement and the reasons section (2026-12-24)
+
+On 2026-12-24 the author restored two sections the 12-23 simplification had dropped -- the
+reasons for the differences, and the overlap with upstream -- and then cut both down further.
+The overlap claim was also re-derived by a tool the repository itself runs.
+
+### What changed
+
+- "差异的原因" ("Why the differences are what they are") is back as three items: the full-vector
+  commitment against upstream's half-length witness commitment, the public-block check (one
+  extra Hyrax evaluation proof), and the missing zero knowledge (the parts that would enlarge the
+  proof are absent). The author cut these to bare statements; the quantitative attributions from
+  the earlier draft (the 2.3x row, +1,280 B, 22,268/30,528 B) now live only in
+  `docs/notes/2026-12-03-*.md` and `docs/zk-gap.md`.
+- "与对照工程的重叠" ("The overlap with upstream") is now measured by a new workflow,
+  `.github/workflows/overlap.yml`: it clones upstream at `d62b961`, runs jPlag 5.1.0 (language
+  rust, Java 21) over both `src` trees, prints the top cross-repository pairs into the step
+  summary, and uploads the full report as an artifact. It runs on pushes touching `src/**` or
+  itself, and on `workflow_dispatch`. First run 51460373401, green.
+- The custom overlap measurements (15 of 3,290 lines, longest identical run 29 tokens) were
+  replaced by the jPlag verdict: 238 cross-repository file pairs, highest average similarity
+  0.38%, highest single segment 0.47%, no pair above 0.5%.
+- A new "优化项" ("Optimizations") section lists the seven 2026-12-03 changes as bare pointers,
+  one note file each.
+- The English half was re-synced to the Chinese half: three mirrored sections, the earlier
+  English-only item on the security-relevant choices and the mechanism-level optimisation
+  descriptions dropped for parity.
+
+### Lesson
+
+Attribution fixes the "who measured" problem in one move: a claim the author verified still
+reads as the agent's if the agent wrote the sentence. Moving the measurement into a repository
+workflow a reviewer can re-run ends that dispute; the numbers then carry their own provenance.
